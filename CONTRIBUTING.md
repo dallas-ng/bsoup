@@ -30,7 +30,7 @@ each kind of change. They are the same for people and for agents.
 
 ## Set up
 
-You need Blood 0.0.21, and [uv](https://docs.astral.sh/uv/) for the scripts that compare with Python. uv
+You need Blood 0.0.25, and [uv](https://docs.astral.sh/uv/) for the scripts that compare with Python. uv
 installs the Python and the packages that each script names at its top.
 
 ```sh
@@ -98,15 +98,15 @@ To test a version by hand, install it and put it first in your `PATH`, since som
 time and would get your default version:
 
 ```sh
-blood toolchain install 0.0.22
-export PATH="$HOME/.blood/toolchains/v0.0.22:$PATH"
+blood toolchain install 0.0.26
+export PATH="$HOME/.blood/toolchains/v0.0.26:$PATH"
 ```
 
 Then change `toolchain` in `workspace.blood`, run `blood pkg update`, commit, and run
 [every check](docs/testing.md). Write the result down with the commit of bsoup that you tested:
 
 ```sh
-python3 tools/blood_versions.py --record 0.0.22 works $(git rev-parse main)
+python3 tools/blood_versions.py --record 0.0.26 works $(git rev-parse main)
 ```
 
 To move bsoup to it:
