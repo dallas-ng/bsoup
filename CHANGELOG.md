@@ -7,6 +7,7 @@ What is on `main` but in no version yet is in [Unreleased](changelog/unreleased.
 
 | Version | Date |
 | --- | --- |
+| [0.3.1](changelog/0.3.1.md) | 2026-12-27 |
 | [0.3.0](changelog/0.3.0.md) | 2026-12-25 |
 | [0.2.0](changelog/0.2.0.md) | 2026-12-24 |
 | [0.1.0](changelog/0.1.0.md) | 2026-12-24 |
