@@ -10,6 +10,7 @@ pub struct Page {
     /// The files to edit to change it.
     pub edit: Vec<str>
     pub folder: str
+    pub html: str
     pub url: str
     pub markdown: str
     pub front: str
@@ -84,11 +85,13 @@ priv fn page(entry: Listed, group: str, text: str, move edit: Vec<str>) -> Page 
     let title = entry.title.clone() ?? if found.is_empty() { entry.name.clone() } else { found[0].text.clone() }
     let summary = entry.summary.clone() ?? first_paragraph(s) ?? title.clone()
     let name = entry.name.clone()
-    let folder = if name == "README" { "docs" } else { "docs/$name" }
+    let html = if name == "README" { "docs/index.html" } else { "docs/$name.html" }
+    let url = if name == "README" { "docs/" } else { "docs/$name" }
     Page {
         markdown: if name == "README" { "docs/index.md" } else { "docs/$name.md" }
-        url: "$folder/"
-        folder
+        html
+        url
+        folder: "docs"
         name
         group: group.clone()
         source: entry.source.clone()
@@ -235,8 +238,8 @@ priv fn shell(frame: Frame, pages: Vec<Page>, sheet: Sheet) -> str fails { regex
     values.insert("fonts", relative("fonts/", sheet.folder))
     values.insert("home", relative("", sheet.folder))
     values.insert("docs", relative("docs/", sheet.folder))
-    values.insert("agents", relative("docs/agents/", sheet.folder))
-    values.insert("changelog", relative("docs/changelog/", sheet.folder))
+    values.insert("agents", relative("docs/agents", sheet.folder))
+    values.insert("changelog", relative("docs/changelog", sheet.folder))
     values.insert("llms", relative("llms.txt", sheet.folder))
     values.insert("sidebar", sidebar(frame.groups, pages, sheet.current, sheet.folder))
     values.insert("article", sheet.article.clone())
@@ -309,6 +312,79 @@ pub fn hand_written() -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError }
 /// Left out of llms-full.txt: long, and no help in writing a program.
 priv fn in_full(name: str) -> bool { name != "benchmarks" && name != "changelog" && name != "security" }
 
+priv fn inline_md(s: bsoup.Soup, n: bsoup.Node, source: str, mut links: Links, mut out: str)
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed, regex.Refused, bsoup.ParseError }
+{
+    match s.kind(n) {
+        .Text => out.push(s.data(n))
+        .Tag | .Document => {
+            let name = s.name(n)
+            if name == "a" {
+                let label = ""
+                for c in s.children(n) { inline_md(s, c, source, mut links, mut label)? }
+                let href = (s.attr(n, "href") ?? "").to_owned()
+                let dest = if std.text.starts_with(href, "docs/") {
+                    links.for_markdown("$SITE$href", source)?
+                } else if std.text.starts_with(href, "http://") || std.text.starts_with(href, "https://") {
+                    href
+                } else if href == "privacy" || href == "terms" {
+                    "$SITE$href.md"
+                } else {
+                    "$SITE$href"
+                }
+                out.push("[$label]($dest)")
+            } else if name == "code" {
+                out.push("`${s.text(n)}`")
+            } else {
+                for c in s.children(n) { inline_md(s, c, source, mut links, mut out)? }
+            }
+        }
+        _ => {}
+    }
+}
+
+priv fn block_md(s: bsoup.Soup, n: bsoup.Node, source: str, mut links: Links, mut out: Vec<str>)
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed, regex.Refused, bsoup.ParseError }
+{
+    if !s.is_tag(n) { return }
+    let name = s.name(n)
+    if name == "h1" || name == "h2" || name == "h3" {
+        let prefix = if name == "h1" { "#" } else if name == "h2" { "##" } else { "###" }
+        let text = ""
+        for c in s.children(n) { inline_md(s, c, source, mut links, mut text)? }
+        out.push("$prefix ${squash(text)}")
+    } else if name == "p" {
+        let text = ""
+        for c in s.children(n) { inline_md(s, c, source, mut links, mut text)? }
+        let line = squash(text)
+        if !line.is_empty() { out.push(line) }
+    } else if name == "ul" {
+        let items: Vec<str> = []
+        for li in s.children(n) {
+            if !s.is_tag(li) || s.name(li) != "li" { continue }
+            let text = ""
+            for c in s.children(li) { inline_md(s, c, source, mut links, mut text)? }
+            items.push("- ${squash(text)}")
+        }
+        if !items.is_empty() { out.push(std.text.join(items, "\n")) }
+    } else {
+        for c in s.children(n) { block_md(s, c, source, mut links, mut out)? }
+    }
+}
+
+priv fn hand_written_markdown(html: str, source: str, mut links: Links) -> str
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed, regex.Refused, bsoup.ParseError }
+{
+    let s = bsoup.Soup.parse(html)?
+    let root = s.find_tag(s.root(), "main") ?? s.root()
+    let parts: Vec<str> = []
+    for c in s.children(root) { block_md(s, c, source, mut links, mut parts)? }
+    "${std.text.join(parts, "\n\n")}\n"
+}
+
 /// Writes the documentation, llms.txt, the sitemap and the 404 page into `out`. Fails with every
 /// problem at once, and then writes none of them.
 pub fn build(out: str) -> Built
@@ -330,14 +406,18 @@ pub fn build(out: str) -> Built
     let twins: Vec<str> = []
     let search: Vec<Entry> = []
     for n in 0..pages.len() {
-        files.push(("${pages[n].url}index.html", document(frame, pages, n, mut links, mut terms)?))
+        files.push((pages[n].html.clone(), document(frame, pages, n, mut links, mut terms)?))
         let same = twin(pages[n].front, pages[n].text, pages[n].source, mut links)?
         files.push((pages[n].markdown.clone(), same.clone()))
+        if pages[n].name == "README" { files.push(("docs.md", same.clone())) }
         twins.push(same)
         for entry in sections(pages[n])? { search.push(entry.clone()) }
     }
+    if std.sys.Fs.exists("README.md")? {
+        files.push(("index.md", twin("", std.sys.Fs.read_text("README.md")?, "README.md", mut links)?))
+    }
 
-    // The other pages' links into the documentation.
+    // The other pages' links into the documentation, and their Markdown twins.
     let by_hand = hand_written()?
     let into_docs = matcher(r#"href="(docs/[^"]*)""#)?
     for name in by_hand {
@@ -348,6 +428,10 @@ pub fn build(out: str) -> Built
             let (_, to) = bounds(c, 0)
             from = to
             let _ = links.for_html("$SITE${group(c, html, 1)}", "site/www/$name")?
+        }
+        if name != "index.html" {
+            let stem = name[0..name.len() - 5].clone()
+            files.push(("$stem.md", hand_written_markdown(html, "site/www/$name", mut links)?))
         }
     }
     for t in terms {
@@ -378,7 +462,10 @@ pub fn build(out: str) -> Built
     files.push(("llms-full.txt", std.text.join(full, "\n")))
     let urls = "<url><loc>$SITE</loc></url>\n"
     for name in by_hand {
-        if name != "index.html" { urls.push("<url><loc>$SITE$name</loc></url>\n") }
+        if name != "index.html" {
+            let stem = name[0..name.len() - 5].clone()
+            urls.push("<url><loc>$SITE$stem</loc></url>\n")
+        }
     }
     for p in pages { urls.push("<url><loc>$SITE${p.url}</loc></url>\n") }
     files.push(("sitemap.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n$urls</urlset>\n"))
@@ -390,13 +477,13 @@ pub fn build(out: str) -> Built
         toc: ""
         title: "Page not found | bsoup docs"
         summary: "There is no page at this address."
-        head: "<meta name=\"robots\" content=\"noindex\">"
+        head: "<script src=\"/docs/redirect.js\"></script>\n<meta name=\"robots\" content=\"noindex\">"
     }
     files.push(("404.html", shell(frame, pages, nowhere)?))
     files.push(("docs/search.json", std.json.encode(search)))
 
     for (name, text) in files { write("$out/$name", text)? }
-    for name in ["docs.css", "docs.js"] {
+    for name in ["docs.css", "docs.js", "redirect.js"] {
         std.sys.Fs.write("$out/docs/$name", std.sys.Fs.read("site/docs/$name")?)?
     }
     copy_tree("docs/images", "$out/docs/images")?

@@ -36,7 +36,7 @@ cp "$(blood pkg info bsoup | sed -n 's/^ *cached: *//p')/skills/bsoup/SKILL.md" 
 | --- | --- |
 | An index of the documentation | <https://bsoup.dallasng.me/llms.txt> |
 | All of it in one file | <https://bsoup.dallasng.me/llms-full.txt> |
-| One page as Markdown | Add `.md` to its address: <https://bsoup.dallasng.me/docs/parsing.md> |
+| One page as Markdown | Add `.md` to its address: <https://bsoup.dallasng.me/docs/parsing.md> (or `/index.md` for the home page) |
 | One page, pasted by you | "Copy for agent" at the top of each page, which copies its Markdown |
 
 In a project that has bsoup, the agent can also ask Blood, which answers for the installed version:

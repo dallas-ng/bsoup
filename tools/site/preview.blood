@@ -99,7 +99,7 @@ priv fn serve(port: u16) -> () needs { std.sys.Env, std.sys.Fs, std.sys.Net, std
             if has_ended(request) {
                 let path = target(std.bytes.to_str(request.view_of()) ?? "")
                 // Only a page is worth the look: what it loads was built with it.
-                if path == "/_version" || std.text.ends_with(path, "/") || std.text.ends_with(path, ".html") || std.text.ends_with(path, ".md") { refresh(mut built)? }
+                if is_page(path) { refresh(mut built)? }
                 // A page that asks while this program is replaced would reload too soon. Unanswered, it asks again.
                 if !(built.renewed && path == "/_version") { let _ = send(client, reply(built, path)?) }
             }
@@ -264,7 +264,16 @@ pub fn target(request: str) -> str {
     path
 }
 
-/// The file of `folder` at a path, as GitHub Pages would serve it.
+priv fn is_page(path: str) -> bool {
+    if path == "/_version" || std.text.ends_with(path, "/") || std.text.ends_with(path, ".html") || std.text.ends_with(path, ".md") {
+        return true
+    }
+    let parts = std.text.split(path, "/")
+    !parts.is_empty() && !parts[parts.len() - 1].contains(".")
+}
+
+/// The file of `folder` at a path, as GitHub Pages would serve it, plus a redirect from a trailing
+/// slash to the page without one.
 pub fn answer(folder: str, path: str) -> Answer needs { std.sys.Fs } fails { std.sys.IoError } {
     if std.text.starts_with(path, "/") && !std.text.starts_with(path, "//") && !std.text.split(path, "/").contains("..") && !path.contains("\0") {
         let file = "$folder$path${if std.text.ends_with(path, "/") { "index.html" } else { "" }}"
@@ -274,6 +283,18 @@ pub fn answer(folder: str, path: str) -> Answer needs { std.sys.Fs } fails { std
                 return Answer { status: "301 Moved Permanently", kind: "text/plain", body: [], location: to }
             }
             return Answer { status: "200 OK", kind: kind_of(file), body: std.sys.Fs.read(file)? }
+        }
+        if std.text.ends_with(path, "/") {
+            let trimmed = path.clone()
+            while trimmed.len() > 1 && std.text.ends_with(trimmed, "/") { trimmed = trimmed[0..trimmed.len() - 1].clone() }
+            if trimmed.len() > 1 && std.sys.Fs.exists("$folder$trimmed.html")? && !(std.sys.Fs.stat("$folder$trimmed.html")?.kind is .Dir) {
+                return Answer { status: "301 Moved Permanently", kind: "text/plain", body: [], location: trimmed }
+            }
+        } else {
+            let html = "$folder$path.html"
+            if std.sys.Fs.exists(html)? && !(std.sys.Fs.stat(html)?.kind is .Dir) {
+                return Answer { status: "200 OK", kind: "text/html; charset=utf-8", body: std.sys.Fs.read(html)? }
+            }
         }
     }
     let lost = "$folder/404.html"

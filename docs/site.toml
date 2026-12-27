@@ -4,7 +4,7 @@
 # the paragraph below that. The build stops if a page is missing here, or if a link goes nowhere.
 #
 # An entry is one of:
-#   "NAME"                                      docs/NAME.md, at /docs/NAME/
+#   "NAME"                                      docs/NAME.md, at /docs/NAME
 #   { page = "NAME", file = "PATH" }            another Markdown file of the repository. It may have a
 #                                               title and a summary, in place of its own
 #   { page = "NAME", title, summary, source }   signatures and comments, taken from these files in pkg/bsoup/src/

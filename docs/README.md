@@ -38,7 +38,7 @@ Neither `<li>` was closed, and the page still reads.
 | Have a job to do | [Recipes](recipes.md) and [Reading a page from the web](fetching.md) |
 | Are stuck | [Troubleshooting](troubleshooting.md) |
 | Feed pages to a model | [Prepare web pages for a model](pages-for-models.md) |
-| Want to look up a call | The [reference](https://bsoup.dallasng.me/docs/api-parse/), or `blood map bsoup --docs` in your project |
+| Want to look up a call | The [reference](https://bsoup.dallasng.me/docs/api-parse), or `blood map bsoup --docs` in your project |
 
 ## What it isn't
 
