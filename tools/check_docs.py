@@ -11,7 +11,9 @@ usage: uv run tools/check_docs.py [--network]
 It takes the package from the last commit, so commit first. Needs `blood`, `git` and `node`. uv installs
 the Python and the packages named above, for the programs that the playground writes in Python.
 """
+import contextlib
 import html
+import io
 import json
 import os
 import re
@@ -177,22 +179,33 @@ def setup_playground(folder, base_manifest):
     return programs_list
 
 
+def run_python_program(source, page):
+    """Run a generated Python playground program in-process with `page` on stdin."""
+    buf = io.StringIO()
+    fake_stdin = io.TextIOWrapper(io.BytesIO(page), encoding="utf-8")
+    old_stdin = sys.stdin
+    try:
+        sys.stdin = fake_stdin
+        with contextlib.redirect_stdout(buf):
+            exec(compile(source, "playground.py", "exec"), {"__name__": "__main__"})
+    finally:
+        sys.stdin = old_stdin
+    return buf.getvalue()
+
+
 def check_playground(folder, programs_list):
     """Run every playground program in Blood and in Python: both have to print the same."""
     binary = folder / "playground-bin"
     blood("build", "playground.main", "-o", str(binary), cwd=folder)
     page = PLAYGROUND_PAGE.encode()
     for i, (chosen, programs) in enumerate(zip(PLAYGROUND, programs_list)):
-        py = folder / "playground" / f"p{i}.py"
-        py.write_text(programs["python"])
-        printed = []
-        for command in ([str(binary), str(i)], [sys.executable, str(py)]):
-            run = subprocess.run(command, cwd=folder, input=page, capture_output=True, env=os.environ | {"PYTHONUTF8": "1"})
-            if run.returncode:
-                sys.exit(f"the playground's program for {chosen} failed:\n{programs}\n{run.stdout.decode()}{run.stderr.decode()}")
-            printed.append(run.stdout.decode())
-        if printed[0] != printed[1] or not printed[0].strip():
-            sys.exit(f"the playground's programs for {chosen} differ:\n{programs}\n{printed}")
+        run = subprocess.run([str(binary), str(i)], cwd=folder, input=page, capture_output=True)
+        if run.returncode:
+            sys.exit(f"the playground's program for {chosen} failed:\n{programs}\n{run.stdout.decode()}{run.stderr.decode()}")
+        blood_out = run.stdout.decode()
+        py_out = run_python_program(programs["python"], page)
+        if blood_out != py_out or not blood_out.strip():
+            sys.exit(f"the playground's programs for {chosen} differ:\n{programs}\n{[blood_out, py_out]}")
     return f"ok: {len(PLAYGROUND)} programs from the playground print what Python's do"
 
 
@@ -219,9 +232,9 @@ def main():
             '}\n'
         )
         blood("pkg", "lock", cwd=root)
-        print(blood("check", cwd=root).strip())
         # Run tests from `testing/` so its relative `testdata/menu.html` fixture resolves.
         print(blood("test", cwd=root / "testing").strip())
+        print(blood("check", "fetching", cwd=root).strip())
         out = blood("run", "app.main", cwd=root)
         assert out.endswith("the docs: /docs\n"), out
         print(check_playground(root, programs_list))
