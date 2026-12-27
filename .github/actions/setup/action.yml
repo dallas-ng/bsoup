@@ -21,13 +21,13 @@ runs:
       with:
         path: |
           ~/.blood
-          ~/.cache/blood/pkgs
+          ~/.cache/blood/v1/pkgs
         key: blood-${{ runner.os }}-${{ steps.blood.outputs.version }}-${{ hashFiles('package.lock') }}
     # Not Blood's own action, which downloads all of Blood's source each time.
     - shell: bash
       env:
         VERSION: ${{ steps.blood.outputs.version }}
-        INSTALLER: https://raw.githubusercontent.com/anomalyco/blood/37743b769c9addf5c6ed0357caede6d6e8979992/tools/install/install.sh # v0.0.21
+        INSTALLER: https://raw.githubusercontent.com/anomalyco/blood/427981f4d5a53da52eaa1f70b75170bd23c2de46/tools/install/install.sh # v0.0.25
       run: |
         if [[ ! -x ~/.blood/bin/blood ]]; then curl -fsSL --retry 3 "$INSTALLER" | sh -s -- --version "$VERSION"; fi
         echo "$HOME/.blood/bin" >> "$GITHUB_PATH"

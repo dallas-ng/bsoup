@@ -26,7 +26,7 @@ mkdir -p .claude/skills/bsoup
 cp "$(blood pkg info bsoup | sed -n 's/^ *cached: *//p')/skills/bsoup/SKILL.md" .claude/skills/bsoup/
 ```
 
-`blood pkg add` keeps the package under `.blood/pkgs`, and `blood pkg info bsoup` prints where, on its
+`blood pkg add` keeps the package in Blood's cache, and `blood pkg info bsoup` prints where, on its
 `cached` line. The copy goes where Claude Code looks. Other agents look in other folders, such as
 `.agents/skills/bsoup/`: see your agent's documentation. Copy it again after you update bsoup.
 
