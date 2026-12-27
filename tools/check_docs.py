@@ -19,7 +19,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +32,10 @@ DOCS = [
 
 
 # A new project takes the default Blood of the machine. These should have the one bsoup is made with.
-os.environ.setdefault("BLOOD_TOOLCHAIN", re.search(r'toolchain: "(.*?)"', (ROOT / "workspace.blood").read_text())[1])
+TOOLCHAIN = re.search(r'toolchain: "(.*?)"', (ROOT / "workspace.blood").read_text())[1]
+os.environ.setdefault("BLOOD_TOOLCHAIN", TOOLCHAIN)
+# Pure doc-sample tests run faster on the VM than compiling and linking a native binary for each package.
+os.environ.setdefault("BLOOD_TEST_VM", "1")
 
 
 def blood(*args, cwd):
@@ -72,7 +74,6 @@ def site_samples():
 
 def new_project(folder, commit):
     """An empty project that uses this commit of the package."""
-    folder.mkdir()
     blood("new", "app", cwd=folder)
     app = folder / "app"
     blood("pkg", "add", ROOT.as_uri(), "--rev", commit, "--path", "pkg/bsoup", "--name", "bsoup", cwd=app)
@@ -82,17 +83,14 @@ def new_project(folder, commit):
     return app
 
 
-def edit_manifest(project, pattern, new):
-    manifest = project / "package.blood"
-    text, n = re.subn(pattern, new, manifest.read_text(), flags=re.S)
-    assert n == 1, manifest.read_text()
-    manifest.write_text(text)
-    blood("pkg", "lock", cwd=project)
+def patch_text(text, pattern, new):
+    out, n = re.subn(pattern, new, text, flags=re.S)
+    assert n == 1, text
+    return out
 
 
-def check_pages(folder, commit):
+def setup_pages(app):
     """The README's program, and the samples in the documentation pages, the skill and the landing page."""
-    app = new_project(folder, commit)
     program, = samples("README.md")
     assert program in (ROOT / "docs/getting-started.md").read_text(), "Getting started has another program than the README"
     (app / "main.blood").write_text(program)
@@ -104,43 +102,36 @@ def check_pages(folder, commit):
     tests = [f'test "{SITE} {i}" {{\n{body}}}\n' for i, body in enumerate(site_samples())]
     assert tests, f"no samples in {SITE}"
     (app / "site_tests.blood").write_text("namespace app\n\n" + "\n".join(tests))
-    out = blood("run", "app.main", cwd=app)
-    assert out.endswith("the docs: /docs\n"), out
-    return blood("test", cwd=app)
 
 
-def check_program(folder, commit, files):
-    """A program that downloads pages, with the manifest that Fetching gives. Its tests don't use the network."""
-    app = new_project(folder, commit)
-    for name, text in files.items():
-        (app / name).parent.mkdir(exist_ok=True)
-        (app / name).write_text(text)
+def fetching_extra():
     extra = re.search(r"```blood title=\"package.blood\"\n    deps: \[\n(.*?)    \]\n(.*?)```", (ROOT / FETCHING).read_text(), re.S)
-    edit_manifest(app, r"deps: \[\s*(.*?),?\s*\]\s*\}\s*$", lambda m: f"deps: [\n        {m[1]},\n{extra[1]}    ]\n{extra[2]}}}\n")
-    out = blood("check", cwd=app) + blood("test", cwd=app)
-    runs = "--network" in sys.argv and "pub fn main()" in files["main.blood"]
-    return out + (blood("run", "app.main", cwd=app) if runs else "")
+    assert extra, f"no package.blood snippet in {FETCHING}"
+    return extra[1], extra[2]
 
 
-def check_fetching(folder, commit):
-    program, = samples(FETCHING)
-    return check_program(folder, commit, {"main.blood": program})
+def setup_program(folder, base_manifest, name, files, extra_deps):
+    """A program that downloads pages, with the manifest that Fetching gives. Its tests don't use the network."""
+    pkg = folder / name
+    pkg.mkdir()
+    manifest = base_manifest.replace('name: "app"', f'name: "{name}"').replace('entry: "app.main"', f'entry: "{name}.main"')
+    manifest = patch_text(manifest, r"deps: \[\s*(.*?),?\s*\]\s*\}\s*$", lambda m: f"deps: [\n        {m[1]},\n{extra_deps}    ]\n}}\n")
+    (pkg / "package.blood").write_text(manifest)
+    for rel, text in files.items():
+        path = pkg / rel
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(re.sub(r"^namespace app\b", f"namespace {name}", text, count=1, flags=re.M))
 
 
-def check_tutorial(folder, commit):
-    return check_program(folder, commit, project_files("docs/tutorial.md"))
-
-
-def check_testing(folder, commit):
-    return check_program(folder, commit, project_files("docs/test-your-scraper.md"))
-
-
-def check_scrape(folder, commit):
+def setup_scrape(folder, commit, grants):
     """The example that is a project of its own, with this commit in place of the release."""
-    shutil.copytree(ROOT / "examples/scrape", folder)
-    edit_manifest(folder, r'url: "[^"]*/bsoup.git", tag: "[^"]*"', f'url: "{ROOT.as_uri()}", rev: "{commit}"')
-    out = blood("check", cwd=folder) + blood("test", cwd=folder)
-    return out + (blood("run", "scrape.main", cwd=folder)[:400] if "--network" in sys.argv else "")
+    pkg = folder / "scrape"
+    shutil.copytree(ROOT / "examples/scrape", pkg)
+    manifest = pkg / "package.blood"
+    text = patch_text(manifest.read_text(), r'url: "[^"]*/bsoup.git", tag: "[^"]*"', f'url: "{ROOT.as_uri()}", rev: "{commit}"')
+    # In a workspace, grants live in workspace.blood; verify scrape's match docs/fetching.md first.
+    assert grants in text, f"examples/scrape/package.blood grants differ from {FETCHING}"
+    manifest.write_text(text.replace(grants, "", 1))
 
 
 # What the playground can be set to: see `program` in site/www/program.js. Each is run in both languages.
@@ -155,23 +146,48 @@ PLAYGROUND_PAGE = """<h1>Menu</h1><script>let x = "<b>"</script><h2 class="big n
 <ul><li class=new data-n=2><a href='/a?b=$1"&amp;c'>Leek <b>&amp; pea</b></a><br><li data-n=3><a href=/x>5 &lt; 6 \u20ac</a></ul><a>none</a>"""
 
 
-def check_playground(folder, commit):
-    """The programs that the playground writes, in Blood and in Python: both have to print the same."""
-    app = new_project(folder, commit)
-    # Under a name that every version of Node takes for a module.
-    shutil.copy(ROOT / "site/www/program.js", folder / "program.mjs")
-    (folder / "write.mjs").write_text(
+def setup_playground(folder, base_manifest):
+    """Write all playground programs into one package so they compile and link once."""
+    pkg = folder / "playground"
+    pkg.mkdir()
+    manifest = base_manifest.replace('name: "app"', 'name: "playground"').replace('entry: "app.main"', 'entry: "playground.main"')
+    (pkg / "package.blood").write_text(manifest)
+    shutil.copy(ROOT / "site/www/program.js", pkg / "program.mjs")
+    (pkg / "write.mjs").write_text(
         f"import {{ program }} from './program.mjs'\nconsole.log(JSON.stringify({json.dumps(PLAYGROUND)}.map(program)))\n")
-    written = subprocess.run(["node", "write.mjs"], cwd=folder, capture_output=True, text=True)
+    written = subprocess.run(["node", "write.mjs"], cwd=pkg, capture_output=True, text=True)
     if written.returncode:
         sys.exit(f"site/www/program.js failed:\n{written.stderr}")
+    programs_list = json.loads(written.stdout)
+    arms = []
+    for i, programs in enumerate(programs_list):
+        (pkg / f"p{i}.blood").write_text(re.sub(r"^namespace app\b", f"namespace p{i}", programs["blood"], count=1, flags=re.M))
+        arms.append(f'        "{i}" => p{i}.main()?')
+    (pkg / "main.blood").write_text(
+        "namespace playground\n\n"
+        "pub fn main() needs { std.sys.Env, std.sys.Stdio } fails {\n"
+        "    std.sys.IoError, bsoup.ParseError, bsoup.SelectorError, bsoup.UnsupportedEncoding,\n"
+        "} {\n"
+        "    match std.os.args()[0] {\n"
+        + "\n".join(arms) + "\n"
+        "        _ => {}\n"
+        "    }\n"
+        "}\n"
+    )
+    return programs_list
+
+
+def check_playground(folder, programs_list):
+    """Run every playground program in Blood and in Python: both have to print the same."""
+    binary = folder / "playground-bin"
+    blood("build", "playground.main", "-o", str(binary), cwd=folder)
     page = PLAYGROUND_PAGE.encode()
-    for i, (chosen, programs) in enumerate(zip(PLAYGROUND, json.loads(written.stdout))):
-        (app / "main.blood").write_text(programs["blood"])
-        (folder / "main.py").write_text(programs["python"])
+    for i, (chosen, programs) in enumerate(zip(PLAYGROUND, programs_list)):
+        py = folder / "playground" / f"p{i}.py"
+        py.write_text(programs["python"])
         printed = []
-        for command, cwd in (["blood", "run", "app.main"], app), ([sys.executable, "main.py"], folder):
-            run = subprocess.run(command, cwd=cwd, input=page, capture_output=True, env=os.environ | {"PYTHONUTF8": "1"})
+        for command in ([str(binary), str(i)], [sys.executable, str(py)]):
+            run = subprocess.run(command, cwd=folder, input=page, capture_output=True, env=os.environ | {"PYTHONUTF8": "1"})
             if run.returncode:
                 sys.exit(f"the playground's program for {chosen} failed:\n{programs}\n{run.stdout.decode()}{run.stderr.decode()}")
             printed.append(run.stdout.decode())
@@ -182,10 +198,36 @@ def check_playground(folder, commit):
 
 def main():
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-    checks = [check_pages, check_fetching, check_tutorial, check_testing, check_scrape, check_playground]
-    with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor() as pool:
-        for out in [pool.submit(check, Path(d) / check.__name__, commit) for check in checks]:
-            print(out.result().strip())
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        # Keep `blood new` + `blood pkg add` outside the workspace, as a user runs them.
+        app = new_project(root, commit)
+        base_manifest = (app / "package.blood").read_text()
+        setup_pages(app)
+        extra_deps, grants = fetching_extra()
+        fetching_program, = samples(FETCHING)
+        setup_program(root, base_manifest, "fetching", {"main.blood": fetching_program}, extra_deps)
+        setup_program(root, base_manifest, "tutorial", project_files("docs/tutorial.md"), extra_deps)
+        setup_program(root, base_manifest, "testing", project_files("docs/test-your-scraper.md"), extra_deps)
+        setup_scrape(root, commit, grants)
+        programs_list = setup_playground(root, base_manifest)
+        (root / "workspace.blood").write_text(
+            'Workspace {\n'
+            '    members: ["app", "fetching", "tutorial", "testing", "scrape", "playground"]\n'
+            f'    toolchain: "{TOOLCHAIN}"\n'
+            f'{grants}'
+            '}\n'
+        )
+        blood("pkg", "lock", cwd=root)
+        print(blood("check", cwd=root).strip())
+        # Run tests from `testing/` so its relative `testdata/menu.html` fixture resolves.
+        print(blood("test", cwd=root / "testing").strip())
+        out = blood("run", "app.main", cwd=root)
+        assert out.endswith("the docs: /docs\n"), out
+        print(check_playground(root, programs_list))
+        if "--network" in sys.argv:
+            for entry in ("fetching.main", "tutorial.main", "scrape.main"):
+                print(blood("run", entry, cwd=root)[:400].strip())
     print("ok: a new project can use the package, and every sample works")
 
 
