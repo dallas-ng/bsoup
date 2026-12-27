@@ -127,7 +127,7 @@ Every time is in milliseconds, the median of 10 runs. Lower is better.
 
 ## Size
 
-How much space a library takes once it is installed, with the packages it needs. Smaller is better.
+The space each library takes when installed, with the packages it needs. Smaller is better.
 
 <!-- figures: written by tools/publish_bench.py -->
 ![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)
@@ -150,16 +150,17 @@ How much space a library takes once it is installed, with the packages it needs.
 </details>
 
 Measured on Darwin arm64, with bsoup v0.3.0-9-g61c2559 and the versions of the others [below](#what-it-ran-on).
-jsoup is counted unpacked, like the rest. Java runs it as one compressed file of 594,871 bytes, which is less than bsoup's source.
+jsoup is measured unpacked, like the rest. Java runs it as a compressed jar of 594,871 bytes,
+which is smaller than bsoup unpacked.
 <!-- /figures -->
 
-- **It adds up the files that the package manager downloads**, unpacked, in megabytes of a million bytes. Python's
-  `__pycache__` isn't counted.
-- **The language isn't counted**, nor what comes with it, such as Python's `html.parser` or Blood's `regex`.
-- **They aren't all the same kind of file.** bsoup, scraper and goquery are source code, which your program is
-  compiled from. lxml and selectolax are mostly compiled code, and so is jsoup.
-- **It isn't what a finished program weighs.** A compiler leaves out what you don't use, and the packages of
-  scraper and goquery have tests and other parts that never reach your program.
+- **What is counted:** every file that the package manager installs, unpacked. A megabyte is a million bytes.
+- **What isn't:** the language and what comes with it, such as Python's `html.parser` or Blood's `regex`, and
+  Python's `__pycache__`.
+- **The files differ in kind.** bsoup, scraper and goquery are source code. lxml, selectolax and jsoup are mostly
+  compiled code.
+- **This isn't the size of a finished program.** A compiler leaves out what you don't use, such as the tests that
+  come with scraper and goquery.
 
 ## What each step does
 
@@ -446,8 +447,8 @@ you set one. Then this puts them in this page, the README and the landing page:
 python3 tools/publish_bench.py results.json
 ```
 
-The sizes are measured on their own. This installs the versions that were timed and writes
-[size.json](../tools/bench/size.json), and publishing then draws them:
+Sizes are measured separately. The first command installs the versions that were timed and writes
+[size.json](../tools/bench/size.json). The second updates the pages:
 
 ```sh
 python3 tools/bench_size.py

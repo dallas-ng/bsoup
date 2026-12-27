@@ -2,7 +2,7 @@
 
 ## Added
 
-- [Benchmarks](https://bsoup.dallasng.me/docs/benchmarks/#size) and the landing page compare how much space each library takes.
+- [Benchmarks](https://bsoup.dallasng.me/docs/benchmarks/#size) and the landing page compare the installed size of each library.
 
 ## Changed
 

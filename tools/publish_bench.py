@@ -283,7 +283,7 @@ def size_section(sizes, weighed):
     return (f"![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)\n\n"
             f"{folded('The same figures as a table', table(['Library', 'Written in', 'Bytes', 'Against bsoup'], rows, words=2))}\n"
             f"Measured on {weighed['system']}, with bsoup {weighed['bsoup']} and the versions of the others [below](#what-it-ran-on).\n"
-            f"jsoup is counted unpacked, like the rest. Java runs it as one compressed file of {weighed['jar']:,} bytes, which is less than bsoup's source.\n")
+            f"jsoup is measured unpacked, like the rest. Java runs it as a compressed jar of {weighed['jar']:,} bytes,\nwhich is smaller than bsoup unpacked.\n")
 
 
 def page(real, sizes, jar):
@@ -297,14 +297,14 @@ def page(real, sizes, jar):
         tabs += f'        <button type="button" role="tab" id="t-{job}" aria-controls="p-{job}" aria-selected="{str(k == 0).lower()}"{off}><span>{name}</span></button>\n'
         panels += (f'      <div role="tabpanel" id="p-{job}" aria-labelledby="t-{job}"{"" if k == 0 else " hidden"}>\n'
                    + chart(figures, job)
-                   + (f'        <p class="jar">jsoup is counted unpacked, like the rest. Java runs it as one compressed file of {jar / 1e6:.2f} MB.</p>\n' if job == "size" else "")
+                   + (f'        <p class="jar">jsoup is measured unpacked, like the rest. Its compressed jar is {jar / 1e6:.2f} MB.</p>\n' if job == "size" else "")
                    + "      </div>\n")
     return f'''    <div class="about stay">
       <h2>{ratio:.0f} times faster than Beautiful Soup in Python</h2>
       <p>Every library gets the same {real['bytes'] / 1e6:.1f} MB page, Wikipedia’s article on World War II. Shorter bars are better.</p>
       <p>bsoup and Beautiful Soup give exactly the same output. Most of the others build the tree a browser would, which is more work.</p>
-      <p>Each bar is the median of {len(real['ns']['bsoup'])} runs. Size is the exception: it is what installing the library adds, with the packages it needs but not the language.</p>
-      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a><a href="docs/benchmarks/#size">What size counts</a></p>
+      <p>Times and memory are the median of {len(real['ns']['bsoup'])} runs. Size is the library with the packages it needs, not counting the language.</p>
+      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a><a href="docs/benchmarks/#size">How we measure size</a></p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="What to compare">
