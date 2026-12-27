@@ -29,7 +29,10 @@ runs:
         VERSION: ${{ steps.blood.outputs.version }}
         INSTALLER: https://raw.githubusercontent.com/anomalyco/blood/37743b769c9addf5c6ed0357caede6d6e8979992/tools/install/install.sh # v0.0.21
       run: |
-        if [[ ! -x ~/.blood/bin/blood ]]; then curl -fsSL --retry 3 "$INSTALLER" | sh -s -- --version "$VERSION"; fi
+        if [[ ! -x ~/.blood/bin/blood ]]; then
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/install-blood.sh" "$INSTALLER"
+          sh "$RUNNER_TEMP/install-blood.sh" --version "$VERSION"
+        fi
         echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
     # Committed, since check_docs.py installs the last commit.
     - if: inputs.blood || inputs.bump
