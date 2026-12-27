@@ -75,16 +75,14 @@ def site_samples():
 
 
 def purge_cached_bsoup():
-    """Drop any cached git markers and `bsoup` checkouts so `blood pkg add file://...` always reads `HEAD`."""
-    pkgs = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "blood" / "v1" / "pkgs"
-    if not pkgs.is_dir():
+    """Drop cached local `file://` git mirrors so `blood pkg add file://...` always reads `HEAD`."""
+    git_dir = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "blood" / "v1" / "pkgs" / "git"
+    if not git_dir.is_dir():
         return
-    for marker in pkgs.glob(".git-*"):
-        marker.unlink(missing_ok=True)
-    for entry in pkgs.iterdir():
-        manifest = entry / "package.blood"
-        if entry.is_dir() and manifest.is_file() and 'name: "bsoup"' in manifest.read_text():
-            shutil.rmtree(entry, ignore_errors=True)
+    for repo in git_dir.iterdir():
+        cfg = repo / "config"
+        if repo.is_dir() and cfg.is_file() and "file://" in cfg.read_text():
+            shutil.rmtree(repo, ignore_errors=True)
 
 
 def new_project(folder, commit):

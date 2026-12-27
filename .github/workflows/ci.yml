@@ -148,10 +148,10 @@ jobs:
           path: |
             ~/.cache/blood/objs
             ~/.cache/blood/v1/pkgs
-            !~/.cache/blood/v1/pkgs/.git-*
-          key: docs-v3-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood', 'docs/fetching.md') }}
+            !~/.cache/blood/v1/pkgs/git
+          key: docs-v4-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood', 'docs/fetching.md') }}
           restore-keys: |
-            docs-v3-${{ runner.os }}-${{ steps.setup.outputs.version }}-
+            docs-v4-${{ runner.os }}-${{ steps.setup.outputs.version }}-
       # It installs the Python and the packages that a script names.
       - if: startsWith(matrix.run, 'uv ')
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
