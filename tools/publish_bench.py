@@ -282,10 +282,11 @@ def size_section(sizes, weighed):
             for e, n in sorted(sizes.items(), key=lambda s: s[1])]
     return (f"![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)\n\n"
             f"{folded('The same figures as a table', table(['Library', 'Written in', 'Bytes', 'Against bsoup'], rows, words=2))}\n"
-            f"Measured on {weighed['system']}, with bsoup {weighed['bsoup']} and the versions of the others [below](#what-it-ran-on).\n")
+            f"Measured on {weighed['system']}, with bsoup {weighed['bsoup']} and the versions of the others [below](#what-it-ran-on).\n"
+            f"jsoup is counted unpacked, like the rest. Java runs it as one compressed file of {weighed['jar']:,} bytes, which is less than bsoup's source.\n")
 
 
-def page(real, sizes):
+def page(real, sizes, jar):
     """The landing page's section, on the real page, which is the fair one to quote."""
     middle, peak = summary(real)
     ratio = middle["html.parser"]["parse"] / middle["bsoup"]["parse"]
@@ -295,7 +296,9 @@ def page(real, sizes):
         off = "" if k == 0 else ' tabindex="-1"'
         tabs += f'        <button type="button" role="tab" id="t-{job}" aria-controls="p-{job}" aria-selected="{str(k == 0).lower()}"{off}><span>{name}</span></button>\n'
         panels += (f'      <div role="tabpanel" id="p-{job}" aria-labelledby="t-{job}"{"" if k == 0 else " hidden"}>\n'
-                   + chart(figures, job) + "      </div>\n")
+                   + chart(figures, job)
+                   + (f'        <p class="jar">jsoup is counted unpacked, like the rest. Java runs it as one compressed file of {jar / 1e6:.2f} MB.</p>\n' if job == "size" else "")
+                   + "      </div>\n")
     return f'''    <div class="about stay">
       <h2>{ratio:.0f} times faster than Beautiful Soup in Python</h2>
       <p>Every library gets the same {real['bytes'] / 1e6:.1f} MB page, Wikipedia’s article on World War II. Shorter bars are better.</p>
@@ -347,7 +350,7 @@ def main():
         bars({e: m["parse"] for e, m in summary(real)[0].items()}, "parse", f"{title(real)}: how long each library takes to read it"))
     (ROOT / "docs/images/benchmark-size.svg").write_text(bars(sizes, "size", "How much space each library takes, with the packages it needs"))
     put("README.md", readme(real))
-    put("site/www/index.html", page(real, sizes))
+    put("site/www/index.html", page(real, sizes, weighed["jar"]))
 
 
 if __name__ == "__main__":

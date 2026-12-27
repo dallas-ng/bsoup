@@ -8,11 +8,13 @@ tools/bench/size.json, which publish_bench.py reads. Needs pip, npm, go, cargo a
 What it counts and why: docs/benchmarks.md
 """
 import hashlib
+import io
 import json
 import platform
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from bench import JSOUP
@@ -56,9 +58,10 @@ def go():
 
 
 def java():
+    """What is in the jar, unpacked as the others are, and the jar itself."""
     jar = subprocess.run(["curl", "-fsSL", JSOUP[0]], capture_output=True, check=True).stdout
     assert hashlib.sha256(jar).hexdigest() == JSOUP[1], "not the jsoup that was expected"
-    return len(jar)
+    return sum(f.file_size for f in zipfile.ZipFile(io.BytesIO(jar)).infolist()), len(jar)
 
 
 def node(folder):
@@ -72,10 +75,11 @@ def node(folder):
 
 def main():
     versions = json.loads((ROOT / "tools/bench/results.json").read_text())["machine"]
+    unpacked, jar = java()
     with tempfile.TemporaryDirectory() as d:
         sizes = {"bsoup": bsoup(), **{e: python(names, versions, Path(d) / e) for e, names in PYTHON.items()},
-                 "scraper": rust(), "goquery": go(), "jsoup": java(), "cheerio": node(Path(d) / "node")}
-    out = {"bsoup": ask("git", "describe", "--always").strip(), "system": f"{platform.system()} {platform.machine()}", "bytes": sizes}
+                 "scraper": rust(), "goquery": go(), "jsoup": unpacked, "cheerio": node(Path(d) / "node")}
+    out = {"bsoup": ask("git", "describe", "--always").strip(), "system": f"{platform.system()} {platform.machine()}", "bytes": sizes, "jar": jar}
     (ROOT / "tools/bench/size.json").write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))
 

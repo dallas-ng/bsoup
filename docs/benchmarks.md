@@ -137,9 +137,9 @@ How much space a library takes once it is installed, with the packages it needs.
 
 | Library | Written in | Bytes | Against bsoup |
 | --- | --- | ---: | ---: |
-| jsoup | Java | 594,871 | 1.1x smaller |
 | bsoup | Blood | 651,573 |  |
 | Beautiful Soup | Python | 830,991 | 1.3x larger |
+| jsoup | Java | 1,166,517 | 1.8x larger |
 | cheerio | JavaScript | 6,414,138 | 9.8x larger |
 | selectolax | C, for Python | 7,381,969 | 11x larger |
 | goquery | Go | 8,438,985 | 13x larger |
@@ -149,14 +149,15 @@ How much space a library takes once it is installed, with the packages it needs.
 
 </details>
 
-Measured on Darwin arm64, with bsoup v0.3.0-8-gca35959 and the versions of the others [below](#what-it-ran-on).
+Measured on Darwin arm64, with bsoup v0.3.0-9-g61c2559 and the versions of the others [below](#what-it-ran-on).
+jsoup is counted unpacked, like the rest. Java runs it as one compressed file of 594,871 bytes, which is less than bsoup's source.
 <!-- /figures -->
 
 - **It adds up the files that the package manager downloads**, unpacked, in megabytes of a million bytes. Python's
   `__pycache__` isn't counted.
 - **The language isn't counted**, nor what comes with it, such as Python's `html.parser` or Blood's `regex`.
 - **They aren't all the same kind of file.** bsoup, scraper and goquery are source code, which your program is
-  compiled from. lxml and selectolax are mostly compiled code, and jsoup is one compressed file.
+  compiled from. lxml and selectolax are mostly compiled code, and so is jsoup.
 - **It isn't what a finished program weighs.** A compiler leaves out what you don't use, and the packages of
   scraper and goquery have tests and other parts that never reach your program.
 

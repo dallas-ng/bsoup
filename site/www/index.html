@@ -199,6 +199,7 @@ textarea { display: block; width: 100%; resize: none; color: var(--ink); caret-c
 .bar-of { display: flex; align-items: center; white-space: nowrap }
 .bar-of::before { content: ""; height: 22px; flex: 0 0 auto; width: calc((100% - 88px) * var(--of)); min-width: 3px; background: #4a4f59 }
 .bar-of > b { font-weight: 550; line-height: 22px; margin-left: 10px } .than { color: var(--soft); font-size: 15px; text-align: right }
+.jar { margin: 20px 0 0; color: var(--soft); font-size: 15px }
 /* A mark beside a bar is as tall as the bar. */ .lib .bar-of > b.hit { margin-left: 5px }
 .us .bar-of::before { background: var(--mark) } .us .who, .us .bar-of > b { font-weight: 750 } .them .bar-of::before { background: var(--soft) }
 
@@ -482,9 +483,9 @@ blood pkg add github:dallas-ng/bsoup@v0.3.0 --path pkg/bsoup</code></pre></div>
       </div>
       <div role="tabpanel" id="p-size" aria-labelledby="t-size" hidden>
         <ol class="chart">
-          <li class="lib"><span class="who"><a href="https://jsoup.org/">jsoup</a> <i>Java</i></span><span class="bar-of" style="--of:0.0278"><b>0.59 MB</b></span><span class="than">1.1x smaller</span></li>
           <li class="lib us"><span class="who">bsoup <i><a href="https://github.com/anomalyco/blood">Blood</a></i></span><span class="bar-of" style="--of:0.0305"><b>0.65 MB</b></span><span class="than"></span></li>
           <li class="lib them"><span class="who"><a href="https://www.crummy.com/software/BeautifulSoup/">Beautiful Soup</a> <i>Python</i></span><span class="bar-of" style="--of:0.0389"><b>0.83 MB</b></span><span class="than">1.3x larger</span></li>
+          <li class="lib"><span class="who"><a href="https://jsoup.org/">jsoup</a> <i>Java</i></span><span class="bar-of" style="--of:0.0546"><b>1.2 MB</b></span><span class="than">1.8x larger</span></li>
           <li class="lib"><span class="who"><a href="https://cheerio.js.org/">cheerio</a> <i>JavaScript</i></span><span class="bar-of" style="--of:0.3001"><b>6.4 MB</b></span><span class="than">9.8x larger</span></li>
           <li class="lib"><span class="who"><a href="https://github.com/rushter/selectolax">selectolax</a> <i>C, for Python</i></span><span class="bar-of" style="--of:0.3454"><b>7.4 MB</b></span><span class="than">11x larger</span></li>
           <li class="lib"><span class="who"><a href="https://github.com/PuerkitoBio/goquery">goquery</a> <i>Go</i></span><span class="bar-of" style="--of:0.3949"><b>8.4 MB</b></span><span class="than">13x larger</span></li>
@@ -492,6 +493,7 @@ blood pkg add github:dallas-ng/bsoup@v0.3.0 --path pkg/bsoup</code></pre></div>
           <li class="lib"><span class="who"><a href="https://lxml.de/">lxml</a> <i>C, for Python</i></span><span class="bar-of" style="--of:0.9651"><b>20.6 MB</b></span><span class="than">32x larger</span></li>
           <li class="lib"><span class="who"><a href="https://www.crummy.com/software/BeautifulSoup/">Beautiful Soup</a> + lxml <i>Python and C</i></span><span class="bar-of" style="--of:1.0000"><b>21.4 MB</b></span><span class="than">33x larger</span></li>
         </ol>
+        <p class="jar">jsoup is counted unpacked, like the rest. Java runs it as one compressed file of 0.59 MB.</p>
       </div>
     </div>
 <!-- /figures -->
