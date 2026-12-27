@@ -1,6 +1,7 @@
 /// `examples`: short programs that show how to use `bsoup`. Run one with `blood run examples.links.main`.
 Package {
     name: "examples"
+    version: "0.0.0"
     deps: [Dep { name: "bsoup" }]
     caps: [.Env, .Fs, .Stdio]
 }
