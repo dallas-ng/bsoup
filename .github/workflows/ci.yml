@@ -76,7 +76,8 @@ jobs:
             run: blood check && blood lint && blood test
           - name: test (macOS)
             os: macos-15
-            run: blood check && blood lint && blood test
+            # Linux runs check, lint and dev tests; macOS tests release builds.
+            run: blood test --release
           # The same answers as Beautiful Soup, on random documents.
           - name: compare (tree, css)
             run: uv run tools/conformance.py --suite tree css --jobs 4 $CASES
@@ -104,11 +105,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
+          fetch-depth: ${{ (matrix.name != 'docs' && inputs.bump == '') && 1 || 0 }}
+      - id: setup
+        uses: ./.github/actions/setup
         with:
           bump: ${{ inputs.bump }}
           blood: ${{ inputs.blood }}
+      # Compiled objects for the tests; Blood reuses unchanged units across runs.
+      - if: startsWith(matrix.name, 'test ')
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/blood/objs
+          key: objs-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood') }}
+          restore-keys: |
+            objs-${{ runner.os }}-${{ steps.setup.outputs.version }}-
       # It installs the Python and the packages that a script names.
       - if: startsWith(matrix.run, 'uv ')
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
