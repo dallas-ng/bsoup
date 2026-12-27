@@ -130,7 +130,7 @@ jobs:
           path: |
             ~/.cache/blood/objs
             build/conformance
-          key: conformance-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', 'pkg/bsoup/**/*.blood', 'tools/conformance/**/*.blood') }}
+          key: conformance-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', 'pkg/bsoup/**/*.blood', 'tools/conformance/**/*.blood', 'tools/build.py') }}
           restore-keys: |
             conformance-${{ runner.os }}-${{ steps.setup.outputs.version }}-
       # Docs also pulls Blood's http stack (not in package.lock), so cache its packages and objects.
