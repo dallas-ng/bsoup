@@ -7,6 +7,7 @@ Popular HTML libraries in other languages are timed too. Most of them do a diffe
 figures as a guide to scale, not as a race.
 
 - [Results](#results)
+- [Size](#size)
 - [What each step does](#what-each-step-does)
 - [What it doesn't show](#what-it-doesnt-show)
 - [How it is kept fair](#how-it-is-kept-fair)
@@ -123,6 +124,43 @@ Every time is in milliseconds, the median of 10 runs. Lower is better.
 
 </details>
 <!-- /figures -->
+
+## Size
+
+The space each library takes when installed, with the packages it needs. Smaller is better.
+
+<!-- figures: written by tools/publish_bench.py -->
+![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)
+
+<details>
+<summary>The same figures as a table</summary>
+
+| Library | Written in | Bytes | Against bsoup |
+| --- | --- | ---: | ---: |
+| bsoup | Blood | 651,573 |  |
+| Beautiful Soup | Python | 830,991 | 1.3x larger |
+| jsoup | Java | 1,166,517 | 1.8x larger |
+| cheerio | JavaScript | 6,414,138 | 9.8x larger |
+| selectolax | C, for Python | 7,381,969 | 11x larger |
+| goquery | Go | 8,438,985 | 13x larger |
+| scraper | Rust | 18,571,711 | 29x larger |
+| lxml | C, for Python | 20,625,393 | 32x larger |
+| Beautiful Soup + lxml | Python and C | 21,371,324 | 33x larger |
+
+</details>
+
+Measured on Darwin arm64, with bsoup v0.3.0-9-g61c2559 and the versions of the others [below](#what-it-ran-on).
+jsoup is measured unpacked, like the rest. Java runs it as a compressed jar of 594,871 bytes,
+which is smaller than bsoup unpacked.
+<!-- /figures -->
+
+- **What is counted:** every file that the package manager installs, unpacked. A megabyte is a million bytes.
+- **What isn't:** the language and what comes with it, such as Python's `html.parser` or Blood's `regex`, and
+  Python's `__pycache__`.
+- **The files differ in kind.** bsoup, scraper and goquery are source code. lxml, selectolax and jsoup are mostly
+  compiled code.
+- **This isn't the size of a finished program.** A compiler leaves out what you don't use, such as the tests that
+  come with scraper and goquery.
 
 ## What each step does
 
@@ -407,6 +445,14 @@ you set one. Then this puts them in this page, the README and the landing page:
 
 ```sh
 python3 tools/publish_bench.py results.json
+```
+
+Sizes are measured separately. The first command installs the versions that were timed and writes
+[size.json](../tools/bench/size.json). The second updates the pages:
+
+```sh
+python3 tools/bench_size.py
+python3 tools/publish_bench.py tools/bench/results.json
 ```
 
 ## XML

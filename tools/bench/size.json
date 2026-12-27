@@ -1,0 +1,16 @@
+{
+  "bsoup": "v0.3.0-9-g61c2559",
+  "system": "Darwin arm64",
+  "bytes": {
+    "bsoup": 651573,
+    "html.parser": 830991,
+    "bs4-lxml": 21371324,
+    "lxml": 20625393,
+    "selectolax": 7381969,
+    "scraper": 18571711,
+    "goquery": 8438985,
+    "jsoup": 1166517,
+    "cheerio": 6414138
+  },
+  "jar": 594871
+}
