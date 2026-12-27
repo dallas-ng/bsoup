@@ -304,7 +304,7 @@ def page(real, sizes, jar):
       <p>Every library gets the same {real['bytes'] / 1e6:.1f} MB page, Wikipedia’s article on World War II. Shorter bars are better.</p>
       <p>bsoup and Beautiful Soup give exactly the same output. Most of the others build the tree a browser would, which is more work.</p>
       <p>Times and memory are the median of {len(real['ns']['bsoup'])} runs. Size is the library with the packages it needs, not counting the language.</p>
-      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a><a href="docs/benchmarks/#size">How we measure size</a></p>
+      <p class="go"><a href="docs/benchmarks">How we benchmark</a><a href="docs/benchmarks#every-attempt">Min, average and max</a><a href="docs/benchmarks#size">How we measure size</a></p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="What to compare">
