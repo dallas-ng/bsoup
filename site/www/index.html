@@ -18,6 +18,7 @@
 <meta name="theme-color" content="#0e0f11">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315171b'/%3E%3Cpath d='M12 9l-6 7 6 7M20 9l6 7-6 7' fill='none' stroke='%23f23b53' stroke-width='3.4'/%3E%3C/svg%3E">
 <link rel="canonical" href="https://bsoup.dallasng.me/">
+<link rel="alternate" type="text/markdown" href="index.md">
 <link rel="preload" href="fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -394,7 +395,7 @@ blood pkg add github:dallas-ng/bsoup@v0.3.1 --path pkg/bsoup</code></pre></div>
     <div class="about stay">
       <h2>From a web page to the data in it</h2>
       <p>Collect prices, links or tables from sites with no API, or clean up HTML you already have. It reads XML too, such as RSS and Atom feeds. bsoup does every step after the download.</p>
-      <p class="go"><a href="docs/guide/">Read the guide</a></p>
+      <p class="go"><a href="docs/guide">Read the guide</a></p>
     </div>
     <table class="job">
       <tbody>
@@ -415,7 +416,7 @@ blood pkg add github:dallas-ng/bsoup@v0.3.1 --path pkg/bsoup</code></pre></div>
       <p>Every library gets the same 2.1 MB page, Wikipedia’s article on World War II. Shorter bars are better.</p>
       <p>bsoup and Beautiful Soup give exactly the same output. Most of the others build the tree a browser would, which is more work.</p>
       <p>Times and memory are the median of 10 runs. Size is the library with the packages it needs, not counting the language.</p>
-      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a><a href="docs/benchmarks/#size">How we measure size</a></p>
+      <p class="go"><a href="docs/benchmarks">How we benchmark</a><a href="docs/benchmarks#every-attempt">Min, average and max</a><a href="docs/benchmarks#size">How we measure size</a></p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="What to compare">
@@ -522,7 +523,7 @@ blood pkg add github:dallas-ng/bsoup@v0.3.1 --path pkg/bsoup</code></pre></div>
     <div class="about stay">
       <h2>If you know Beautiful Soup, you know this</h2>
       <p>The steps are the same, and most names are close to the ones you use.</p>
-      <p class="go"><a href="docs/from-python/">Compare every call</a><a href="https://github.com/dallas-ng/bsoup/tree/main/examples">More examples</a></p>
+      <p class="go"><a href="docs/from-python">Compare every call</a><a href="https://github.com/dallas-ng/bsoup/tree/main/examples">More examples</a></p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="Examples">
@@ -691,7 +692,7 @@ assert s.query_text("dc|creator")? == ["Ann"]
     <div class="about stay">
       <h2>Tested against Beautiful Soup itself</h2>
       <p>A script makes up random, broken pages, gives each to bsoup and <a href="https://www.crummy.com/software/BeautifulSoup/">Beautiful Soup</a>, and compares the answers exactly. A full run is 100,000 cases for each suite.</p>
-      <p class="go"><a href="docs/testing/">How we test</a></p>
+      <p class="go"><a href="docs/testing">How we test</a></p>
     </div>
     <div>
       <table>
@@ -714,10 +715,10 @@ assert s.query_text("dc|creator")? == ["Ann"]
     <div class="about stay">
       <h2>Made for pages you don’t trust</h2>
       <p>A scraper reads whatever a stranger’s server sends. bsoup is built to do that without putting your program at risk.</p>
-      <p class="go"><a href="docs/security/">Read the security notes</a></p>
+      <p class="go"><a href="docs/security">Read the security notes</a></p>
     </div>
     <div class="facts">
-      <div><h3>No access to your files or network</h3><p><a href="https://github.com/anomalyco/blood">Blood</a> makes a package ask for that, and bsoup asks for nothing. You <a href="docs/fetching/">download the page</a>, and bsoup reads it.</p></div>
+      <div><h3>No access to your files or network</h3><p><a href="https://github.com/anomalyco/blood">Blood</a> makes a package ask for that, and bsoup asks for nothing. You <a href="docs/fetching">download the page</a>, and bsoup reads it.</p></div>
       <div><h3>Hostile pages don’t hang it</h3><p>Tags nested many thousands deep, or a comment that never ends, takes it milliseconds.</p></div>
       <div><h3>Little else comes with it</h3><p>It is written only in Blood. The one package it needs is <code>regex</code>, which is Blood’s own.</p></div>
       <div><h3>It runs in a browser too</h3><p>The searches on this page are bsoup itself, as a WebAssembly file of about 300 KB.</p></div>
@@ -730,7 +731,7 @@ assert s.query_text("dc|creator")? == ["Ann"]
     <div class="about stay">
       <h2>What it doesn’t do</h2>
       <p>Know these before you choose it.</p>
-      <p class="go"><a href="docs/from-python/#differences">See every difference</a></p>
+      <p class="go"><a href="docs/from-python#differences">See every difference</a></p>
     </div>
     <table>
       <tbody>
@@ -774,10 +775,10 @@ pub fn main() needs { std.sys.Stdio } fails {
       </ol>
       <h3 class="then">Then go further</h3>
       <div class="next">
-        <a href="docs/getting-started/"><b>Learn the basics</b><span>Parse, search, change and print, step by step</span><em>Start here</em></a>
+        <a href="docs/getting-started"><b>Learn the basics</b><span>Parse, search, change and print, step by step</span><em>Start here</em></a>
         <a href="https://github.com/dallas-ng/bsoup/tree/main/examples/scrape"><b>Copy a working scraper</b><span>Downloads a page and prints its table in columns</span><em>Open the example</em></a>
-        <a href="docs/from-python/"><b>Bring your Python</b><span>Each Beautiful Soup call, and the few that differ</span><em>See the list</em></a>
-        <a href="docs/skill/"><b>Give your agent the skill</b><span>The whole API on one page</span><em>Open the skill</em></a>
+        <a href="docs/from-python"><b>Bring your Python</b><span>Each Beautiful Soup call, and the few that differ</span><em>See the list</em></a>
+        <a href="docs/skill"><b>Give your agent the skill</b><span>The whole API on one page</span><em>Open the skill</em></a>
       </div>
     </div>
   </div>
@@ -786,12 +787,12 @@ pub fn main() needs { std.sys.Stdio } fails {
 <footer>
   <div class="wrap">
       <div class="lists">
-        <div><h3>Learn</h3><a href="docs/getting-started/">Getting started</a><a href="docs/guide/">Guide</a><a href="docs/fetching/">Reading from the web</a><a href="https://github.com/dallas-ng/bsoup/tree/main/examples">Examples</a></div>
-        <div><h3>Check</h3><a href="docs/testing/">How we test</a><a href="docs/benchmarks/">How we benchmark</a><a href="docs/from-python/#differences">Known differences</a><a href="https://github.com/dallas-ng/bsoup/releases">Releases</a><a href="docs/security/">Security</a></div>
+        <div><h3>Learn</h3><a href="docs/getting-started">Getting started</a><a href="docs/guide">Guide</a><a href="docs/fetching">Reading from the web</a><a href="https://github.com/dallas-ng/bsoup/tree/main/examples">Examples</a></div>
+        <div><h3>Check</h3><a href="docs/testing">How we test</a><a href="docs/benchmarks">How we benchmark</a><a href="docs/from-python#differences">Known differences</a><a href="https://github.com/dallas-ng/bsoup/releases">Releases</a><a href="docs/security">Security</a></div>
         <div><h3>Built on</h3><a href="https://www.crummy.com/software/BeautifulSoup/">Beautiful Soup</a><a href="https://github.com/facelessuser/soupsieve">Soup Sieve</a><a href="https://github.com/anomalyco/blood">Blood</a><a href="notices.txt">Notices</a></div>
       </div>
       <a class="big" href="#main" aria-label="bsoup, back to the top">bsoup</a>
-      <p class="small">An independent port, not made or endorsed by the authors of Beautiful Soup. <a href="https://github.com/dallas-ng/bsoup/blob/main/LICENSE">MIT licence</a>. <a href="privacy.html">Privacy</a>. <a href="terms.html">Terms</a>.</p>
+      <p class="small">An independent port, not made or endorsed by the authors of Beautiful Soup. <a href="https://github.com/dallas-ng/bsoup/blob/main/LICENSE">MIT licence</a>. <a href="privacy">Privacy</a>. <a href="terms">Terms</a>.</p>
   </div>
 </footer>
 <script type="module">
