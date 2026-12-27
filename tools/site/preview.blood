@@ -171,9 +171,9 @@ priv fn refresh(mut built: Built) -> () needs { std.sys.Env, std.sys.Fs, std.sys
     now.push(builder)
     if now == built.sources { return }
     if built.builder.is_empty() { built.builder = builder.clone() }
-    let digest = std.crypto.sha256(now)
-    built.version = ""
-    std.enc.push_hex_in(mut built.version, digest, 8, .Lower)
+    let hash = std.hash.Xxh64.new(0)
+    std.hash.Xxh64.update(mut hash, std.bytes.of_str(now))
+    built.version = "${std.hash.Xxh64.finish(hash)}"
     built.sources = now
     built.problem = try {
         if builder != built.builder {

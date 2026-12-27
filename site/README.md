@@ -20,6 +20,10 @@ The playground is bsoup as WebAssembly, which needs `wasm-ld`. The one that come
 Without Rust, run `brew install lld`, or name one in `BLOOD_WASM_LD`. The preview works without it, but the playground
 doesn't.
 
+Both start other programs, and only `blood` itself: to compile the playground, and to compile the preview again
+when its code changes. The preview then replaces itself with the new one, through `execve`. Neither passes on
+anything from a request, and the preview only answers this computer. None of this is in the package `bsoup`.
+
 ## Where things are
 
 | Folder | What it has |

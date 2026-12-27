@@ -2,7 +2,9 @@
 /// WebAssembly, with no way to reach anything but the bytes it is given.
 Package {
     name: "live"
+    version: "0.0.0"
     deps: [Dep { name: "bsoup" }]
     caps: []
+    // Not C code: these are the functions that live.js calls, and Blood counts an export as native.
     ffi: Ffi { symbols: ["live_*"] }
 }
