@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Puts the figures from tools/bench.py into the README, docs/benchmarks.md and the landing page.
 It also draws the plots in docs/images and the README's chart, and keeps every attempt in tools/bench/results.json.
+The sizes come from tools/bench/size.json, which tools/bench_size.py writes.
 
 usage: python3 tools/publish_bench.py RESULTS.json [--machine TEXT]
 
@@ -202,7 +203,14 @@ HOMES = {
     "jsoup": "https://jsoup.org/",
     "cheerio": "https://cheerio.js.org/",
 }
-JOBS = [("parse", "Read page"), ("select", "Find links"), ("print", "Write HTML"), ("memory", "Memory")]
+JOBS = [("parse", "Read page"), ("select", "Find links"), ("print", "Write HTML"), ("memory", "Memory"), ("size", "Size")]
+# How a chart in megabytes compares two libraries. The others say which is slower.
+MEGABYTES = {"memory": ("more", "less"), "size": ("larger", "smaller")}
+
+
+def short(e, job):
+    """What a chart calls a library, and its language. cheerio is one download, whichever parser you use."""
+    return ("cheerio", "JavaScript") if (e, job) == ("cheerio", "size") else SHORT[e]
 
 
 def linked(name):
@@ -217,12 +225,13 @@ def against(theirs, ours, more, less):
     return "about the same" if ratio < 1.05 else f"{ratio:,.{0 if ratio >= 10 else 1}f}x {more if theirs > ours else less}"
 
 
-def chart(figures, unit, more, less):
+def chart(figures, job):
     """A bar for each library, best first."""
+    unit, (more, less) = ("MB", MEGABYTES[job]) if job in MEGABYTES else ("ms", ("slower", "faster"))
     most = max(figures.values())
     rows = ""
     for e in sorted(figures, key=figures.get):
-        name, language = SHORT[e]
+        name, language = short(e, job)
         kind = {"bsoup": " us", "html.parser": " them"}.get(e, "")
         words = "" if e == "bsoup" else against(figures[e], figures["bsoup"], more, less)
         value = ms(figures[e] * 1e6) if unit == "MB" else ms(figures[e])
@@ -231,27 +240,28 @@ def chart(figures, unit, more, less):
     return f'        <ol class="chart">\n{rows}        </ol>\n'
 
 
-def bars(result):
-    """The README's chart: the landing page's first one as an SVG, since GitHub drops styles from a README."""
-    figures = {e: m["parse"] for e, m in summary(result)[0].items()}
+def bars(figures, job, about):
+    """One of the landing page's charts as an SVG, since GitHub drops styles from Markdown."""
+    unit, (more, less) = ("MB", MEGABYTES[job]) if job in MEGABYTES else ("ms", ("slower", "faster"))
     most = max(figures.values())
     width, row, name_w, value_w, than_w = 760, 46, 190, 78, 104
     bar_w = width - name_w - value_w - than_w
     height = row * len(figures)
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width + 40} {height + 32}" font-family="system-ui, sans-serif" font-size="16" role="img">',
-           f"<title>{title(result)}: how long each library takes to read it</title>",
+           f"<title>{about}</title>",
            "<style>.ground{fill:#fff}text{fill:#24272d;font-weight:500}.soft{fill:#5d6470;font-weight:400}.bar{fill:#c3c8d0}.them .bar{fill:#7d8490}"
            ".us .bar{fill:#d3203a}.us .main{font-weight:700}"
            "@media(prefers-color-scheme:dark){.ground{fill:#0e0f11}text{fill:#eceef1}.soft{fill:#a3a9b3}.bar{fill:#4a4f59}.them .bar{fill:#a3a9b3}.us .bar{fill:#f23b53}}</style>",
            '<rect class="ground" width="100%" height="100%" rx="8"/>']
     for k, e in enumerate(sorted(figures, key=figures.get)):
-        name, language = SHORT[e]
+        name, language = short(e, job)
         kind = {"bsoup": ' class="us"', "html.parser": ' class="them"'}.get(e, "")
         y, long = 16 + k * row, max(3, figures[e] / most * bar_w)
-        words = "" if e == "bsoup" else against(figures[e], figures["bsoup"], "slower", "faster")
+        words = "" if e == "bsoup" else against(figures[e], figures["bsoup"], more, less)
+        value = ms(figures[e] * 1e6) if unit == "MB" else ms(figures[e])
         out.append(f'<g{kind}><text class="main" x="20" y="{y + 20}">{name}</text><text class="soft" font-size="13" x="20" y="{y + 37}">{language}</text>'
                    f'<rect class="bar" x="{20 + name_w}" y="{y + 12}" width="{long:.1f}" height="22"/>'
-                   f'<text class="main" x="{30 + name_w + long:.1f}" y="{y + 29}">{ms(figures[e]).removesuffix(".0")} ms</text>'
+                   f'<text class="main" x="{30 + name_w + long:.1f}" y="{y + 29}">{value.removesuffix(".0")} {unit}</text>'
                    f'<text class="soft" font-size="15" text-anchor="end" x="{width + 20}" y="{y + 29}">{words}</text></g>')
     return "\n".join(out) + "\n</svg>\n"
 
@@ -266,23 +276,32 @@ def readme(real):
             "build the tree a browser would, which is more work.\n")
 
 
-def page(real):
+def size_section(sizes, weighed):
+    """The chart of sizes in docs/benchmarks.md, and the same as a table."""
+    rows = [[*short(e, "size"), f"{weighed['bytes'][e]:,}", "" if e == "bsoup" else against(n, sizes["bsoup"], "larger", "smaller")]
+            for e, n in sorted(sizes.items(), key=lambda s: s[1])]
+    return (f"![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)\n\n"
+            f"{folded('The same figures as a table', table(['Library', 'Written in', 'Bytes', 'Against bsoup'], rows, words=2))}\n"
+            f"Measured on {weighed['system']}, with bsoup {weighed['bsoup']} and the versions of the others [below](#what-it-ran-on).\n")
+
+
+def page(real, sizes):
     """The landing page's section, on the real page, which is the fair one to quote."""
     middle, peak = summary(real)
     ratio = middle["html.parser"]["parse"] / middle["bsoup"]["parse"]
     tabs = panels = ""
     for k, (job, name) in enumerate(JOBS):
-        figures = peak if job == "memory" else {e: m[job] for e, m in middle.items()}
+        figures = {"memory": peak, "size": sizes}.get(job) or {e: m[job] for e, m in middle.items()}
         off = "" if k == 0 else ' tabindex="-1"'
         tabs += f'        <button type="button" role="tab" id="t-{job}" aria-controls="p-{job}" aria-selected="{str(k == 0).lower()}"{off}><span>{name}</span></button>\n'
         panels += (f'      <div role="tabpanel" id="p-{job}" aria-labelledby="t-{job}"{"" if k == 0 else " hidden"}>\n'
-                   + (chart(figures, "MB", "more", "less") if job == "memory" else chart(figures, "ms", "slower", "faster")) + "      </div>\n")
+                   + chart(figures, job) + "      </div>\n")
     return f'''    <div class="about stay">
       <h2>{ratio:.0f} times faster than Beautiful Soup in Python</h2>
       <p>Every library gets the same {real['bytes'] / 1e6:.1f} MB page, Wikipedia’s article on World War II. Shorter bars are better.</p>
       <p>bsoup and Beautiful Soup give exactly the same output. Most of the others build the tree a browser would, which is more work.</p>
-      <p>Each bar is the median of {len(real['ns']['bsoup'])} runs.</p>
-      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a></p>
+      <p>Each bar is the median of {len(real['ns']['bsoup'])} runs. Size is the exception: it is what installing the library adds, with the packages it needs but not the language.</p>
+      <p class="go"><a href="docs/benchmarks/">How we benchmark</a><a href="docs/benchmarks/#every-attempt">Min, average and max</a><a href="docs/benchmarks/#size">What size counts</a></p>
     </div>
     <div data-tabs>
       <div class="tabs" role="tablist" aria-label="What to compare">
@@ -299,6 +318,8 @@ def main():
     data = json.loads(a.results.read_text())
     data["machine"] = named(data["machine"], a.machine)
     (ROOT / "tools/bench/results.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    weighed = json.loads((ROOT / "tools/bench/size.json").read_text())
+    sizes = {e: n / 1e6 for e, n in weighed["bytes"].items()}
     made = next(r for r in data["results"] if r["page"] == MADE)
     real = next(r for r in data["results"] if r["page"] != MADE)
     results = f"""Every time is in milliseconds, the median of {len(real['ns']['bsoup'])} runs. Lower is better.
@@ -321,10 +342,12 @@ def main():
                     f"![A panel for each step and one for memory, with each library's fastest, median and slowest. The table below has the medians.](images/benchmark-{name}.svg)\n\n"
                     f"{folded('The medians as a table', shared_table(r))}")
         every += "\n" + folded(title(r), attempts_table(r))
-    put("docs/benchmarks.md", results, every, machine_table(data))
-    (ROOT / "docs/images/benchmark-parse.svg").write_text(bars(real))
+    put("docs/benchmarks.md", results, size_section(sizes, weighed), every, machine_table(data))
+    (ROOT / "docs/images/benchmark-parse.svg").write_text(
+        bars({e: m["parse"] for e, m in summary(real)[0].items()}, "parse", f"{title(real)}: how long each library takes to read it"))
+    (ROOT / "docs/images/benchmark-size.svg").write_text(bars(sizes, "size", "How much space each library takes, with the packages it needs"))
     put("README.md", readme(real))
-    put("site/www/index.html", page(real))
+    put("site/www/index.html", page(real, sizes))
 
 
 if __name__ == "__main__":

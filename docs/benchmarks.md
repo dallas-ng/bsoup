@@ -7,6 +7,7 @@ Popular HTML libraries in other languages are timed too. Most of them do a diffe
 figures as a guide to scale, not as a race.
 
 - [Results](#results)
+- [Size](#size)
 - [What each step does](#what-each-step-does)
 - [What it doesn't show](#what-it-doesnt-show)
 - [How it is kept fair](#how-it-is-kept-fair)
@@ -123,6 +124,41 @@ Every time is in milliseconds, the median of 10 runs. Lower is better.
 
 </details>
 <!-- /figures -->
+
+## Size
+
+How much space a library takes once it is installed, with the packages it needs. Smaller is better.
+
+<!-- figures: written by tools/publish_bench.py -->
+![A bar for each library, smallest first. The table below has the same figures.](images/benchmark-size.svg)
+
+<details>
+<summary>The same figures as a table</summary>
+
+| Library | Written in | Bytes | Against bsoup |
+| --- | --- | ---: | ---: |
+| jsoup | Java | 594,871 | 1.1x smaller |
+| bsoup | Blood | 651,573 |  |
+| Beautiful Soup | Python | 830,991 | 1.3x larger |
+| cheerio | JavaScript | 6,414,138 | 9.8x larger |
+| selectolax | C, for Python | 7,381,969 | 11x larger |
+| goquery | Go | 8,438,985 | 13x larger |
+| scraper | Rust | 18,571,711 | 29x larger |
+| lxml | C, for Python | 20,625,393 | 32x larger |
+| Beautiful Soup + lxml | Python and C | 21,371,324 | 33x larger |
+
+</details>
+
+Measured on Darwin arm64, with bsoup v0.3.0-8-gca35959 and the versions of the others [below](#what-it-ran-on).
+<!-- /figures -->
+
+- **It adds up the files that the package manager downloads**, unpacked, in megabytes of a million bytes. Python's
+  `__pycache__` isn't counted.
+- **The language isn't counted**, nor what comes with it, such as Python's `html.parser` or Blood's `regex`.
+- **They aren't all the same kind of file.** bsoup, scraper and goquery are source code, which your program is
+  compiled from. lxml and selectolax are mostly compiled code, and jsoup is one compressed file.
+- **It isn't what a finished program weighs.** A compiler leaves out what you don't use, and the packages of
+  scraper and goquery have tests and other parts that never reach your program.
 
 ## What each step does
 
@@ -407,6 +443,14 @@ you set one. Then this puts them in this page, the README and the landing page:
 
 ```sh
 python3 tools/publish_bench.py results.json
+```
+
+The sizes are measured on their own. This installs the versions that were timed and writes
+[size.json](../tools/bench/size.json), and publishing then draws them:
+
+```sh
+python3 tools/bench_size.py
+python3 tools/publish_bench.py tools/bench/results.json
 ```
 
 ## XML

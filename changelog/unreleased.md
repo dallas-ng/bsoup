@@ -1,5 +1,9 @@
 # Unreleased
 
+## Added
+
+- [Benchmarks](https://bsoup.dallasng.me/docs/benchmarks/#size) and the landing page compare how much space each library takes.
+
 ## Changed
 
 - Parse HTML and XML, print XML and prettified HTML, extract text, and run CSS selectors faster with less memory (packed 8-byte attribute cells, fast `:scope >` and simple selector walks, direct XML leaf printing, `Vec<u8>` output sinks, and faster whitespace/entity handling).
