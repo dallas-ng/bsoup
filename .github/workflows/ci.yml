@@ -73,30 +73,43 @@ jobs:
       matrix:
         include:
           - name: test (Linux)
-            run: blood check && blood lint && blood test
+            run: blood check && blood lint && blood test --release
           - name: test (macOS)
             os: macos-15
-            run: blood check && blood lint && blood test
+            # Linux runs check and lint too; macOS runs the workspace tests natively.
+            run: blood test --release
           # The same answers as Beautiful Soup, on random documents.
-          - name: compare (tree, css)
-            run: uv run tools/conformance.py --suite tree css --jobs 4 $CASES
-          - name: compare (find, edit, bytes)
-            run: uv run tools/conformance.py --suite find edit bytes --jobs 4 $CASES
-          - name: compare (xml)
-            run: uv run tools/conformance.py --suite xml --jobs 4 $CASES
+          - name: compare (tree)
+            run: uv run tools/conformance.py --suite tree --jobs 4 $CASES
+          - name: compare (css)
+            run: uv run tools/conformance.py --suite css --jobs 4 $CASES
+          - name: compare (find, edit)
+            run: uv run tools/conformance.py --suite find edit --jobs 4 $CASES
+          - name: compare (bytes)
+            run: uv run tools/conformance.py --suite bytes --jobs 4 $CASES
+          - name: compare (xml 1/2)
+            run: uv run tools/conformance.py --suite xml --shard 1/2 --jobs 4 $CASES
+          - name: compare (xml 2/2)
+            run: uv run tools/conformance.py --suite xml --shard 2/2 --jobs 4 $CASES
           # Beautiful Soup's, Soup Sieve's and Python's own tests.
           - name: upstream (bs4)
             run: uv run tools/upstream.py --suite bs4 --jobs 4
-          - name: upstream (soupsieve)
-            run: uv run tools/upstream.py --suite soupsieve --jobs 4
+          - name: upstream (soupsieve 1/2)
+            run: uv run tools/upstream.py --suite soupsieve --shard 1/2 --jobs 4
+          - name: upstream (soupsieve 2/2)
+            run: uv run tools/upstream.py --suite soupsieve --shard 2/2 --jobs 4
           - name: upstream (crashes)
             run: uv run tools/upstream.py --suite crashes --jobs 4
           - name: upstream (codecs)
             run: uv run tools/upstream.py --suite codecs --jobs 4
-          - name: docs
-            run: uv run tools/check_docs.py && python3 tools/release.py --check
-          - name: site
-            run: BLOOD_WASM_LD=$(command -v wasm-ld-18) blood run site.main
+          - name: docs (pages)
+            run: uv run tools/check_docs.py --only pages
+          - name: docs (http)
+            run: uv run tools/check_docs.py --only http && python3 tools/release.py --check
+          - name: site (docs)
+            run: blood run site.main -- --docs
+          - name: site (wasm)
+            run: mkdir -p build/site && BLOOD_WASM_LD=$(command -v wasm-ld-18) blood build --release live --cdylib --target wasm32-unknown-unknown -o build/site/live.wasm
     runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
     # They take a minute or two. The weekly run has ten times the cases.
     timeout-minutes: ${{ github.event_name == 'schedule' && !inputs.blood && 20 || 5 }}
@@ -104,11 +117,46 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
+          fetch-depth: ${{ inputs.bump == '' && 1 || 0 }}
+          fetch-tags: ${{ matrix.name == 'docs (http)' || inputs.bump != '' }}
+      # Pre-built conformance binary and objects shared across all compare and upstream jobs.
+      # Checked before Blood setup so an exact hit skips restoring the 150 MB Blood toolchain.
+      - id: conformance-cache
+        if: (startsWith(matrix.name, 'compare ') || startsWith(matrix.name, 'upstream ')) && inputs.blood == '' && inputs.bump == ''
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/blood/objs
+            build/conformance
+          key: conformance-v2-${{ runner.os }}-${{ hashFiles('workspace.blood', 'package.lock', 'pkg/bsoup/**/*.blood', 'tools/conformance/**/*.blood', 'tools/build.py') }}
+          restore-keys: |
+            conformance-v2-${{ runner.os }}-${{ hashFiles('workspace.blood') }}-
+      - id: setup
+        if: steps.conformance-cache.outputs.cache-hit != 'true'
+        uses: ./.github/actions/setup
         with:
           bump: ${{ inputs.bump }}
           blood: ${{ inputs.blood }}
+      # Compiled objects for tests and site; Blood reuses unchanged units across runs.
+      - if: startsWith(matrix.name, 'test ') || startsWith(matrix.name, 'site ')
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/blood/objs
+          key: objs-v2-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood') }}
+          restore-keys: |
+            objs-v2-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-
+      # Docs also pulls Blood's http stack (not in package.lock), so cache its packages and objects.
+      - if: startsWith(matrix.name, 'docs ')
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/blood/objs
+            ~/.cache/blood/v1/pkgs
+            !~/.cache/blood/v1/pkgs/git
+          key: docs-v4-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood', 'docs/fetching.md') }}
+          restore-keys: |
+            docs-v4-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-
+            docs-v4-${{ runner.os }}-${{ steps.setup.outputs.version }}-
       # It installs the Python and the packages that a script names.
       - if: startsWith(matrix.run, 'uv ')
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -125,6 +173,7 @@ jobs:
           key: ${{ matrix.name }}-${{ hashFiles('tools/upstream.py') }}
       - run: ${{ matrix.run }}
         env:
+          BSOUP_PREBUILT: ${{ steps.conformance-cache.outputs.cache-hit == 'true' && '1' || '' }}
           CASES: ${{ github.event_name == 'schedule' && !inputs.blood && format('--cases 1000000 --seed {0}', github.run_number) || '' }}
   # The one check that main requires. Only a pull request has a title and a note to check.
   passed:

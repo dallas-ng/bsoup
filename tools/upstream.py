@@ -190,18 +190,25 @@ def columns(table, suites):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--suite", choices=[*SOURCES, "crashes", "codecs"])
+    ap.add_argument("--shard", help="run shard I/N of the test files (1-based, e.g. 1/2)")
     ap.add_argument("--update", action="store_true")
     ap.add_argument("-k", dest="only")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     a = ap.parse_args()
-    if a.update and a.only:
-        ap.error("--update needs every test, so it doesn't go with -k")
+    if a.update and (a.only or a.shard):
+        ap.error("--update needs every test, so it doesn't go with -k or --shard")
+    shard_i, shard_n = 1, 1
+    if a.shard:
+        shard_i, shard_n = map(int, a.shard.split("/"))
+        assert 1 <= shard_i <= shard_n, a.shard
     binary = build("conformance", lto="off")
     suites = [a.suite] if a.suite in SOURCES else [] if a.suite else list(SOURCES)
     jobs = []
     for suite in suites:
         folder = fetch(suite)
         files = sorted((folder / SOURCES[suite][3]).rglob("test_*.py"))
+        if a.shard:
+            files = files[shard_i - 1::shard_n]
         parsers = [f for f in files if f.stem in PARSERS]
         jobs += [(suite, folder, group) for group in ([f for f in files if f not in parsers], parsers) if group]
     if a.suite in (None, "crashes"):
@@ -230,14 +237,16 @@ def main():
             print(f"  A new reason to leave something out, which needs a place in GROUPS: {why}")
         if a.update:
             known[suite] = found
-        elif not a.only and found != known.get(suite):
-            failed = True
-            old = {(why, t) for why, tests in known.get(suite, {}).items() for t in tests}
+        elif not a.only:
+            ran = results[suite].keys()
+            old = {(why, t) for why, tests in known.get(suite, {}).items() for t in tests if not a.shard or t in ran}
             new = {(why, t) for why, tests in found.items() for t in tests}
-            print("  This isn't what tools/upstream/left_out.json says. If it is right, run this again with --update.")
-            for sign, rows in ("+", new - old), ("-", old - new):
-                for why, t in sorted(rows)[:20]:
-                    print(f"  {sign} {t}: {why}")
+            if new != old:
+                failed = True
+                print("  This isn't what tools/upstream/left_out.json says. If it is right, run this again with --update.")
+                for sign, rows in ("+", new - old), ("-", old - new):
+                    for why, t in sorted(rows)[:20]:
+                        print(f"  {sign} {t}: {why}")
     crashes = results["crashes"].values()
     if crashes:
         print(f"Files from fuzzers: {len(crashes)}, {sum(r['status'] != 'same' or bool(r['why']) for r in crashes)} differ")
@@ -245,7 +254,7 @@ def main():
     codecs = collections.Counter(r["status"] for r in results["codecs"].values())
     if codecs:
         print(f"Python's East Asian encodings: {codecs.total()} tests, {codecs.total() - codecs['same'] - codecs['skipped']} fail, {codecs['skipped']} skipped by the test itself")
-    if suites and not a.only and not failed:
+    if suites and not a.only and not a.shard and not failed:
         text = DOCS.read_text()
         start, end = text.index(MARKS[0]) + len(MARKS[0]), text.index(MARKS[1])
         table = "\n" + tables({s: results.get(s, {}) for s in SOURCES})

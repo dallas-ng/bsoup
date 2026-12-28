@@ -1022,13 +1022,20 @@ def main():
     ap.add_argument("--cases", type=int, default=100000, help="per suite")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--suite", nargs="+", choices=SUITES)
+    ap.add_argument("--shard", help="run shard I/N of the work (1-based, e.g. 1/2)")
     ap.add_argument("--show", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     a = ap.parse_args()
     binary = build("conformance", lto="off")
     names = a.suite or list(SUITES)
-    per = a.cases // a.jobs + 1
-    jobs = [(binary, name, f"{a.seed}/{k}", per) for name in names for k in range(a.jobs)]
+    parts = a.jobs
+    shard_i, shard_n = 1, 1
+    if a.shard:
+        shard_i, shard_n = map(int, a.shard.split("/"))
+        assert 1 <= shard_i <= shard_n, a.shard
+        parts = a.jobs * shard_n
+    per = a.cases // parts + 1
+    jobs = [(binary, name, f"{a.seed}/{k}", per) for name in names for k in range(parts) if k % shard_n == shard_i - 1]
     counts, bad, failed = dict.fromkeys(names, 0), {n: {} for n in names}, False
     with multiprocessing.Pool(a.jobs) as pool:
         for name, count, error, items in pool.imap_unordered(run_shard, jobs):

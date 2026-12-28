@@ -7,6 +7,10 @@ inputs:
   blood:
     description: The version of Blood to try, in place of the one in workspace.blood
     default: ""
+outputs:
+  version:
+    description: The Blood version in use
+    value: ${{ steps.blood.outputs.version }}
 runs:
   using: composite
   steps:
@@ -22,7 +26,9 @@ runs:
         path: |
           ~/.blood
           ~/.cache/blood/v1/pkgs
-        key: blood-${{ runner.os }}-${{ steps.blood.outputs.version }}-${{ hashFiles('package.lock') }}
+          ~/.cache/blood/toolchain
+          ~/.cache/blood/k2-std
+        key: blood-v2-${{ runner.os }}-${{ steps.blood.outputs.version }}-${{ hashFiles('package.lock') }}
     # Not Blood's own action, which downloads all of Blood's source each time.
     - shell: bash
       env:
