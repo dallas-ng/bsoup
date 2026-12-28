@@ -94,14 +94,18 @@ jobs:
           # Beautiful Soup's, Soup Sieve's and Python's own tests.
           - name: upstream (bs4)
             run: uv run tools/upstream.py --suite bs4 --jobs 4
-          - name: upstream (soupsieve)
-            run: uv run tools/upstream.py --suite soupsieve --jobs 4
+          - name: upstream (soupsieve 1/2)
+            run: uv run tools/upstream.py --suite soupsieve --shard 1/2 --jobs 4
+          - name: upstream (soupsieve 2/2)
+            run: uv run tools/upstream.py --suite soupsieve --shard 2/2 --jobs 4
           - name: upstream (crashes)
             run: uv run tools/upstream.py --suite crashes --jobs 4
           - name: upstream (codecs)
             run: uv run tools/upstream.py --suite codecs --jobs 4
-          - name: docs
-            run: uv run tools/check_docs.py && python3 tools/release.py --check
+          - name: docs (pages)
+            run: uv run tools/check_docs.py --only pages
+          - name: docs (http)
+            run: uv run tools/check_docs.py --only http && python3 tools/release.py --check
           - name: site (docs)
             run: blood run site.main -- --docs
           - name: site (wasm)
@@ -114,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.bump == '' && 1 || 0 }}
-          fetch-tags: ${{ matrix.name == 'docs' || inputs.bump != '' }}
+          fetch-tags: ${{ matrix.name == 'docs (http)' || inputs.bump != '' }}
       # Pre-built conformance binary and objects shared across all compare and upstream jobs.
       # Checked before Blood setup so an exact hit skips restoring the 150 MB Blood toolchain.
       - id: conformance-cache
@@ -142,15 +146,16 @@ jobs:
           restore-keys: |
             objs-v2-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-
       # Docs also pulls Blood's http stack (not in package.lock), so cache its packages and objects.
-      - if: matrix.name == 'docs'
+      - if: startsWith(matrix.name, 'docs ')
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cache/blood/objs
             ~/.cache/blood/v1/pkgs
             !~/.cache/blood/v1/pkgs/git
-          key: docs-v4-${{ runner.os }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood', 'docs/fetching.md') }}
+          key: docs-v4-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-${{ hashFiles('workspace.blood', 'package.lock', '**/*.blood', 'docs/fetching.md') }}
           restore-keys: |
+            docs-v4-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-
             docs-v4-${{ runner.os }}-${{ steps.setup.outputs.version }}-
       # It installs the Python and the packages that a script names.
       - if: startsWith(matrix.run, 'uv ')

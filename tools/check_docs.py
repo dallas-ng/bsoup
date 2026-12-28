@@ -11,6 +11,7 @@ usage: uv run tools/check_docs.py [--network]
 It takes the package from the last commit, so commit first. Needs `blood`, `git` and `node`. uv installs
 the Python and the packages named above, for the programs that the playground writes in Python.
 """
+import argparse
 import contextlib
 import html
 import io
@@ -222,35 +223,50 @@ def check_playground(folder, programs_list):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--network", action="store_true")
+    ap.add_argument("--only", choices=["pages", "http"])
+    a = ap.parse_args()
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    run_pages = a.only in (None, "pages")
+    run_http = a.only in (None, "http")
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         # Keep `blood new` + `blood pkg add` outside the workspace, as a user runs them.
         app = new_project(root, commit)
         base_manifest = (app / "package.blood").read_text()
-        setup_pages(app)
-        extra_deps, grants = fetching_extra()
-        fetching_program, = samples(FETCHING)
-        setup_program(root, base_manifest, "fetching", {"main.blood": fetching_program}, extra_deps)
-        setup_program(root, base_manifest, "tutorial", project_files("docs/tutorial.md"), extra_deps)
-        setup_program(root, base_manifest, "testing", project_files("docs/test-your-scraper.md"), extra_deps)
-        setup_scrape(root, commit, grants)
-        programs_list = setup_playground(root, base_manifest)
+        members = []
+        grants = ""
+        if run_pages:
+            setup_pages(app)
+            programs_list = setup_playground(root, base_manifest)
+            members += ["app", "playground"]
+        if run_http:
+            extra_deps, grants = fetching_extra()
+            fetching_program, = samples(FETCHING)
+            setup_program(root, base_manifest, "fetching", {"main.blood": fetching_program}, extra_deps)
+            setup_program(root, base_manifest, "tutorial", project_files("docs/tutorial.md"), extra_deps)
+            setup_program(root, base_manifest, "testing", project_files("docs/test-your-scraper.md"), extra_deps)
+            setup_scrape(root, commit, grants)
+            members += ["fetching", "tutorial", "testing", "scrape"]
+        quoted = ", ".join(f'"{m}"' for m in members)
         (root / "workspace.blood").write_text(
             'Workspace {\n'
-            '    members: ["app", "fetching", "tutorial", "testing", "scrape", "playground"]\n'
+            f'    members: [{quoted}]\n'
             f'    toolchain: "{TOOLCHAIN}"\n'
             f'{grants}'
             '}\n'
         )
         blood("pkg", "lock", cwd=root)
-        # Run tests from `testing/` so its relative `testdata/menu.html` fixture resolves.
-        print(blood("test", cwd=root / "testing").strip())
-        print(blood("check", "fetching", cwd=root).strip())
-        out = blood("run", "app.main", cwd=root)
-        assert out.endswith("the docs: /docs\n"), out
-        print(check_playground(root, programs_list))
-        if "--network" in sys.argv:
+        # Run tests from `testing/` when checking http examples so `testdata/menu.html` resolves.
+        print(blood("test", cwd=root / "testing" if run_http else root).strip())
+        if run_http:
+            print(blood("check", "fetching", cwd=root).strip())
+        if run_pages:
+            out = blood("run", "app.main", cwd=root)
+            assert out.endswith("the docs: /docs\n"), out
+            print(check_playground(root, programs_list))
+        if a.network and run_http:
             for entry in ("fetching.main", "tutorial.main", "scrape.main"):
                 print(blood("run", entry, cwd=root)[:400].strip())
     print("ok: a new project can use the package, and every sample works")
