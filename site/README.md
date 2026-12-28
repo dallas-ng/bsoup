@@ -8,7 +8,7 @@ You need Blood 0.0.25. From the root of the repository:
 
 | Command | What it does |
 | --- | --- |
-| `blood run site.preview.main` | Serves the site at <http://localhost:8000/>, with the documentation at `/docs/` |
+| `blood run site.preview.main` | Serves the site at <http://localhost:8000/>, with the documentation at `/docs` |
 | `blood run site.preview.main -- 8001` | The same, on another port |
 | `blood run site.main` | Builds the site into `build/site` |
 | `blood run site.main -- --docs` | The same without the landing page's playground, which is enough to check the links |

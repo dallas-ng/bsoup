@@ -277,7 +277,8 @@ priv fn is_page(path: str) -> bool {
 pub fn answer(folder: str, path: str) -> Answer needs { std.sys.Fs } fails { std.sys.IoError } {
     if std.text.starts_with(path, "/") && !std.text.starts_with(path, "//") && !std.text.split(path, "/").contains("..") && !path.contains("\0") {
         let file = "$folder$path${if std.text.ends_with(path, "/") { "index.html" } else { "" }}"
-        if std.sys.Fs.exists(file)? {
+        let beside = "$file.html"
+        if std.sys.Fs.exists(file)? && !(std.sys.Fs.stat(file)?.kind is .Dir && std.sys.Fs.exists(beside)?) {
             if std.sys.Fs.stat(file)?.kind is .Dir {
                 let to = "$path/"
                 return Answer { status: "301 Moved Permanently", kind: "text/plain", body: [], location: to }

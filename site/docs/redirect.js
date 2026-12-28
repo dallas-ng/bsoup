@@ -2,7 +2,7 @@
 const path = location.pathname
 if (path.length > 1 && path.endsWith('/')) {
   const trimmed = path.replace(/\/+$/, '')
-  if (trimmed && trimmed !== '/docs') {
+  if (trimmed) {
     location.replace(trimmed + location.search + location.hash)
   }
 }

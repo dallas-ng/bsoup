@@ -109,6 +109,8 @@ test "links are resolved for the HTML and for the Markdown, and code is left alo
 
 test "paths of the site are relative to the page" {
     assert relative("docs/b", .Some("docs")) == "b"
+    assert relative("docs", .Some("docs")) == "../docs"
+    assert relative("docs", .Some("")) == "docs"
     assert relative("docs/", .Some("docs")) == "./"
     assert relative("", .Some("docs")) == "../"
     assert relative("llms.txt", .Some("docs")) == "../llms.txt"
@@ -131,8 +133,8 @@ test "a build lists every problem at once, and writes no page" {
         write("docs/README.md", "# A\n\n[dead](nothing.md) [anchor](#nowhere) [same](#a)\n")?
         write("docs/extra.md", "# Extra\n")?
         write("site/docs/page.html", "{{article}}")?
-        write("site/www/index.html", "<a href=\"docs/\">ok</a> <a href=\"docs/none/\">no</a>")?
-        write("site/www/terms.html", "<a href=\"docs/#nowhere\">no</a>")?
+        write("site/www/index.html", "<a href=\"docs\">ok</a> <a href=\"docs/none/\">no</a>")?
+        write("site/www/terms.html", "<a href=\"docs#nowhere\">no</a>")?
         let said = try {
             let _ = build("out")?
             ""
@@ -140,8 +142,8 @@ test "a build lists every problem at once, and writes no page" {
             Stop { message } => message
             _ => ?
         }
-        assert said == "The documentation can't be built:\n  gone: docs/gone.md is missing\n  docs/extra.md is not named in docs/site.toml\n  docs/README.md: nothing.md: no such file\n  docs/README.md: #nowhere: no heading has that anchor\n  site/www/index.html: https://bsoup.dallasng.me/docs/none/: no such page\n  site/www/terms.html: https://bsoup.dallasng.me/docs/#nowhere: no heading has that anchor"
-        assert !std.sys.Fs.exists("out/docs/index.html")?
+        assert said == "The documentation can't be built:\n  gone: docs/gone.md is missing\n  docs/extra.md is not named in docs/site.toml\n  docs/README.md: nothing.md: no such file\n  docs/README.md: #nowhere: no heading has that anchor\n  site/www/index.html: https://bsoup.dallasng.me/docs/none/: no such page\n  site/www/terms.html: https://bsoup.dallasng.me/docs#nowhere: no heading has that anchor"
+        assert !std.sys.Fs.exists("out/docs.html")?
     }
 }
 
@@ -159,6 +161,8 @@ test "a preview answers with the files of its folder and no others" {
         assert page.status == "200 OK"
         assert page.kind == "text/html; charset=utf-8"
         assert site.preview.answer("out", "/docs")?.location == "/docs/"
+        std.sys.Fs.write("out/docs.html", std.bytes.of_str("<p>Front"))?
+        assert site.preview.answer("out", "/docs")?.status == "200 OK"
         let guide = site.preview.answer("out", "/docs/guide")?
         assert guide.status == "200 OK"
         assert guide.kind == "text/html; charset=utf-8"
@@ -193,7 +197,8 @@ test "a build writes flat html pages, markdown twins and trailing-slash redirect
         write("site/www/llms.txt", "# bsoup\n")?
         let built = build("out")?
         assert built.pages == 2
-        assert std.sys.Fs.exists("out/docs/index.html")?
+        assert std.sys.Fs.read_text("out/docs.html")?.contains("href=\"docs/guide\"")
+        assert std.sys.Fs.read_text("out/docs/index.html")?.contains("url=../docs")
         assert std.sys.Fs.exists("out/docs/index.md")?
         assert std.sys.Fs.exists("out/docs.md")?
         assert std.sys.Fs.exists("out/docs/guide.html")?

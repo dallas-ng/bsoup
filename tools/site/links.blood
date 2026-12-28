@@ -92,7 +92,7 @@ priv fn find(mut l: Links, dest: str, source: str) -> Found
     let ours = "$REPO/"
     let in_repo = matcher("^(?:blob|tree)/main/(.*)")?
     let found = Found.Away
-    if std.text.starts_with(place, "${SITE}docs/") {
+    if place == "${SITE}docs" || std.text.starts_with(place, "${SITE}docs/") {
         let path = place[SITE.len()..place.len()].clone()
         let .Some(at) = page_at(l, path, false) else {
             fault(mut l, source, dest, "no such page")
@@ -144,6 +144,11 @@ priv fn find(mut l: Links, dest: str, source: str) -> Found
 /// A link to a path of the site, from a page in `folder`. Without a folder, from the site's root.
 pub fn relative(target: str, folder: Option<str>) -> str {
     let .Some(here) = folder else { return "/$target" }
+    // "." from inside docs would be /docs/, so the page named after the folder is reached from above.
+    if !target.is_empty() && target == here {
+        let parts = std.text.split(here, "/")
+        return "../${parts[parts.len() - 1]}"
+    }
     let found = std.path.relative(here, if target.is_empty() { "." } else { target })
     if found.is_empty() { found = "." }
     if target.is_empty() || std.text.ends_with(target, "/") {
