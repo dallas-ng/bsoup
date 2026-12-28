@@ -64,7 +64,7 @@ This prints `the docs: /docs`.
 
 ## Documentation
 
-The documentation is at [bsoup.dallasng.me/docs](https://bsoup.dallasng.me/docs/), and in this
+The documentation is at [bsoup.dallasng.me/docs](https://bsoup.dallasng.me/docs), and in this
 repository:
 
 | Page | Read it to |

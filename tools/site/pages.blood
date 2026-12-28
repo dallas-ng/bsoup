@@ -85,13 +85,13 @@ priv fn page(entry: Listed, group: str, text: str, move edit: Vec<str>) -> Page 
     let title = entry.title.clone() ?? if found.is_empty() { entry.name.clone() } else { found[0].text.clone() }
     let summary = entry.summary.clone() ?? first_paragraph(s) ?? title.clone()
     let name = entry.name.clone()
-    let html = if name == "README" { "docs/index.html" } else { "docs/$name.html" }
-    let url = if name == "README" { "docs/" } else { "docs/$name" }
+    let html = if name == "README" { "docs.html" } else { "docs/$name.html" }
+    let url = if name == "README" { "docs" } else { "docs/$name" }
     Page {
         markdown: if name == "README" { "docs/index.md" } else { "docs/$name.md" }
         html
         url
-        folder: "docs"
+        folder: if name == "README" { "" } else { "docs" }
         name
         group: group.clone()
         source: entry.source.clone()
@@ -237,7 +237,7 @@ priv fn shell(frame: Frame, pages: Vec<Page>, sheet: Sheet) -> str fails { regex
     values.insert("assets", relative("docs/", sheet.folder))
     values.insert("fonts", relative("fonts/", sheet.folder))
     values.insert("home", relative("", sheet.folder))
-    values.insert("docs", relative("docs/", sheet.folder))
+    values.insert("docs", relative("docs", sheet.folder))
     values.insert("agents", relative("docs/agents", sheet.folder))
     values.insert("changelog", relative("docs/changelog", sheet.folder))
     values.insert("llms", relative("llms.txt", sheet.folder))
@@ -324,7 +324,7 @@ priv fn inline_md(s: bsoup.Soup, n: bsoup.Node, source: str, mut links: Links, m
                 let label = ""
                 for c in s.children(n) { inline_md(s, c, source, mut links, mut label)? }
                 let href = (s.attr(n, "href") ?? "").to_owned()
-                let dest = if std.text.starts_with(href, "docs/") {
+                let dest = if href == "docs" || std.text.starts_with(href, "docs/") || std.text.starts_with(href, "docs#") {
                     links.for_markdown("$SITE$href", source)?
                 } else if std.text.starts_with(href, "http://") || std.text.starts_with(href, "https://") {
                     href
@@ -419,7 +419,7 @@ pub fn build(out: str) -> Built
 
     // The other pages' links into the documentation, and their Markdown twins.
     let by_hand = hand_written()?
-    let into_docs = matcher(r#"href="(docs/[^"]*)""#)?
+    let into_docs = matcher(r#"href="(docs(?:[/#][^"]*)?)""#)?
     for name in by_hand {
         let html = std.sys.Fs.read_text("site/www/$name")?
         let from = 0u64
@@ -469,7 +469,7 @@ pub fn build(out: str) -> Built
     }
     for p in pages { urls.push("<url><loc>$SITE${p.url}</loc></url>\n") }
     files.push(("sitemap.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n$urls</urlset>\n"))
-    let lost = "<p class=\"group\">Error 404</p>\n<h1>Page not found</h1>\n<p>There is no page at this address. It may have moved.</p>\n<p><a href=\"/docs/\">Read the documentation</a>, <button type=\"button\" class=\"link js-only\" data-search>search it</button>, or go to the <a href=\"/\">front page</a>.</p>\n<p>If a link brought you here, please <a href=\"https://github.com/dallas-ng/bsoup/issues\">tell us</a>.</p>\n"
+    let lost = "<p class=\"group\">Error 404</p>\n<h1>Page not found</h1>\n<p>There is no page at this address. It may have moved.</p>\n<p><a href=\"/docs\">Read the documentation</a>, <button type=\"button\" class=\"link js-only\" data-search>search it</button>, or go to the <a href=\"/\">front page</a>.</p>\n<p>If a link brought you here, please <a href=\"https://github.com/dallas-ng/bsoup/issues\">tell us</a>.</p>\n"
     let nowhere = Sheet {
         current: ""
         folder: .None
@@ -480,6 +480,8 @@ pub fn build(out: str) -> Built
         head: "<script src=\"/docs/redirect.js\"></script>\n<meta name=\"robots\" content=\"noindex\">"
     }
     files.push(("404.html", shell(frame, pages, nowhere)?))
+    // The front page was once at /docs/, which GitHub Pages serves from here.
+    files.push(("docs/index.html", "<!doctype html>\n<html lang=\"en-GB\">\n<meta charset=\"utf-8\">\n<title>bsoup docs</title>\n<link rel=\"canonical\" href=\"${SITE}docs\">\n<script src=\"redirect.js\"></script>\n<meta http-equiv=\"refresh\" content=\"0; url=../docs\">\n<a href=\"../docs\">The documentation</a>\n"))
     files.push(("docs/search.json", std.json.encode(search)))
 
     for (name, text) in files { write("$out/$name", text)? }

@@ -10,7 +10,7 @@ blood pkg add github:dallas-ng/bsoup@v0.3.1 --path pkg/bsoup
 ```
 
 - [Skill for coding agents](skills/bsoup/SKILL.md): the API on one page, with the mistakes to avoid
-- [Documentation](https://bsoup.dallasng.me/docs/)
+- [Documentation](https://bsoup.dallasng.me/docs)
 - [Examples and source](https://github.com/dallas-ng/bsoup)
 
 [MIT](LICENSE). bsoup is an independent port, not made or endorsed by the authors of Beautiful Soup. Its
