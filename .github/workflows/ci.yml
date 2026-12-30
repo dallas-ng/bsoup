@@ -25,6 +25,7 @@ concurrency:
 jobs:
   # See CONTRIBUTING.md.
   title:
+    name: "title: Conventional Commits"
     # Dependabot writes its own titles.
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
@@ -41,6 +42,7 @@ jobs:
           echo "ok: the title follows Conventional Commits"
   # A feature, a fix or a breaking change says so in the changelog. See CONTRIBUTING.md.
   note:
+    name: "changelog: note where needed"
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -72,43 +74,43 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: test (Linux)
+          - name: "test: Linux"
             run: blood check && blood lint && blood test --release
-          - name: test (macOS)
+          - name: "test: macOS"
             os: macos-15
             # Linux runs check and lint too; macOS runs the workspace tests natively.
             run: blood test --release
           # The same answers as Beautiful Soup, on random documents.
-          - name: compare (tree)
+          - name: "compare: tree"
             run: uv run tools/conformance.py --suite tree --jobs 4 $CASES
-          - name: compare (css)
+          - name: "compare: css"
             run: uv run tools/conformance.py --suite css --jobs 4 $CASES
-          - name: compare (find, edit)
+          - name: "compare: find and edit"
             run: uv run tools/conformance.py --suite find edit --jobs 4 $CASES
-          - name: compare (bytes)
+          - name: "compare: bytes"
             run: uv run tools/conformance.py --suite bytes --jobs 4 $CASES
-          - name: compare (xml 1/2)
+          - name: "compare: xml (1/2)"
             run: uv run tools/conformance.py --suite xml --shard 1/2 --jobs 4 $CASES
-          - name: compare (xml 2/2)
+          - name: "compare: xml (2/2)"
             run: uv run tools/conformance.py --suite xml --shard 2/2 --jobs 4 $CASES
           # Beautiful Soup's, Soup Sieve's and Python's own tests.
-          - name: upstream (bs4)
+          - name: "upstream: bs4"
             run: uv run tools/upstream.py --suite bs4 --jobs 4
-          - name: upstream (soupsieve 1/2)
+          - name: "upstream: soupsieve (1/2)"
             run: uv run tools/upstream.py --suite soupsieve --shard 1/2 --jobs 4
-          - name: upstream (soupsieve 2/2)
+          - name: "upstream: soupsieve (2/2)"
             run: uv run tools/upstream.py --suite soupsieve --shard 2/2 --jobs 4
-          - name: upstream (crashes)
+          - name: "upstream: crashes"
             run: uv run tools/upstream.py --suite crashes --jobs 4
-          - name: upstream (codecs)
+          - name: "upstream: codecs"
             run: uv run tools/upstream.py --suite codecs --jobs 4
-          - name: docs (pages)
+          - name: "docs: pages"
             run: uv run tools/check_docs.py --only pages
-          - name: docs (http)
+          - name: "docs: http"
             run: uv run tools/check_docs.py --only http && python3 tools/release.py --check
-          - name: site (docs)
+          - name: "site: docs"
             run: blood run site.main -- --docs
-          - name: site (wasm)
+          - name: "site: wasm"
             run: mkdir -p build/site && BLOOD_WASM_LD=$(command -v wasm-ld-18) blood build --release live --cdylib --target wasm32-unknown-unknown -o build/site/live.wasm
     runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
     # They take a minute or two. The weekly run has ten times the cases.
@@ -118,11 +120,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ inputs.bump == '' && 1 || 0 }}
-          fetch-tags: ${{ matrix.name == 'docs (http)' || inputs.bump != '' }}
+          fetch-tags: "${{ matrix.name == 'docs: http' || inputs.bump != '' }}"
       # Pre-built conformance binary and objects shared across all compare and upstream jobs.
       # Checked before Blood setup so an exact hit skips restoring the 150 MB Blood toolchain.
       - id: conformance-cache
-        if: (startsWith(matrix.name, 'compare ') || startsWith(matrix.name, 'upstream ')) && inputs.blood == '' && inputs.bump == ''
+        if: (startsWith(matrix.name, 'compare:') || startsWith(matrix.name, 'upstream:')) && inputs.blood == '' && inputs.bump == ''
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -138,7 +140,7 @@ jobs:
           bump: ${{ inputs.bump }}
           blood: ${{ inputs.blood }}
       # Compiled objects for tests and site; Blood reuses unchanged units across runs.
-      - if: startsWith(matrix.name, 'test ') || startsWith(matrix.name, 'site ')
+      - if: startsWith(matrix.name, 'test:') || startsWith(matrix.name, 'site:')
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/blood/objs
@@ -146,7 +148,7 @@ jobs:
           restore-keys: |
             objs-v2-${{ runner.os }}-${{ matrix.name }}-${{ steps.setup.outputs.version }}-
       # Docs also pulls Blood's http stack (not in package.lock), so cache its packages and objects.
-      - if: startsWith(matrix.name, 'docs ')
+      - if: startsWith(matrix.name, 'docs:')
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -163,7 +165,7 @@ jobs:
         with:
           enable-cache: false
       # What tools/upstream.py downloads. It checks the hashes of these too.
-      - if: startsWith(matrix.name, 'upstream ')
+      - if: startsWith(matrix.name, 'upstream:')
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -177,6 +179,7 @@ jobs:
           CASES: ${{ github.event_name == 'schedule' && !inputs.blood && format('--cases 1000000 --seed {0}', github.run_number) || '' }}
   # The one check that main requires. Only a pull request has a title and a note to check.
   passed:
+    name: "passed: every check"
     needs: [title, note, check]
     if: always()
     runs-on: ubuntu-24.04
