@@ -1,5 +1,5 @@
 # Tests bsoup on each new version of Blood. Writes the result in docs/blood-versions.md, and in an issue.
-name: blood
+name: "blood: each new version"
 on:
   schedule:
     - cron: "17 6 * * *"

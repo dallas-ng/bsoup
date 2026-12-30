@@ -1,5 +1,5 @@
 # Publishes the site: the landing page and the documentation. Turn on GitHub Pages first, with "GitHub Actions" as its source.
-name: site
+name: "site: the landing page and the documentation"
 on:
   workflow_dispatch:
   push:

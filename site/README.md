@@ -52,8 +52,8 @@ The reference pages come from the `///` comments in `pkg/bsoup/src/`. The builde
 
 ## Publish it
 
-The `site` workflow publishes to GitHub Pages when a change to the site or the library is merged into `main`. You
-can also run it yourself.
+The `site: the landing page and the documentation` workflow publishes to GitHub Pages when a change to the site
+or the library is merged into `main`. You can also run it yourself.
 
 If the site or its playground starts to store or send something, or to load it from elsewhere, change
 `site/www/privacy.html` and its date in the same pull request.
