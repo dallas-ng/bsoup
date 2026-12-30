@@ -4,7 +4,7 @@ The landing page and the documentation, as published at [bsoup.dallasng.me](http
 
 ## Run it
 
-You need Blood 0.0.25. From the root of the repository:
+You need Blood 0.0.27. From the root of the repository:
 
 | Command | What it does |
 | --- | --- |

@@ -7,7 +7,7 @@ The shop is [books.toscrape.com](https://books.toscrape.com/), which was made fo
 
 ## 1. Make a project and save a page
 
-You need Blood 0.0.25. Make a project, add bsoup, and save the first page of the shop, so that you can work
+You need Blood 0.0.27. Make a project, add bsoup, and save the first page of the shop, so that you can work
 without downloading it again:
 
 ```sh
@@ -195,7 +195,7 @@ Last, add `main`. It reads two pages of the shop's fifty.
 pub fn main() needs { std.sys.Stdio, std.sys.Clock } fails {
     std.sys.IoError, http.ClientError, bsoup.ParseError, bsoup.UnsupportedEncoding, bsoup.SelectorError, std.Malformed,
 } {
-    provide { http.Client.Host } {
+    provide { http.Client.Host, tls.Unaudited } {
         let books = read_shop("https://books.toscrape.com/", 2)?
         for book in books { std.sys.Stdio.write_out("${book.price ?? "no price"}  ${book.title}\n")? }
         std.sys.Stdio.write_out("${books.len()} books\n")?

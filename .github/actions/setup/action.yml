@@ -33,7 +33,7 @@ runs:
     - shell: bash
       env:
         VERSION: ${{ steps.blood.outputs.version }}
-        INSTALLER: https://raw.githubusercontent.com/anomalyco/blood/427981f4d5a53da52eaa1f70b75170bd23c2de46/tools/install/install.sh # v0.0.25
+        INSTALLER: https://raw.githubusercontent.com/anomalyco/blood/635fdfc3b31d20361847ba01d5da6d3fd8193937/tools/install/install.sh # v0.0.27
       run: |
         if [[ ! -x ~/.blood/bin/blood ]]; then
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/install-blood.sh" "$INSTALLER"

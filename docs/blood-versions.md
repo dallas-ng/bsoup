@@ -6,8 +6,8 @@ on the one before.
 <!-- versions: written by tools/blood_versions.py -->
 | Blood | Result | bsoup | Tested |
 | --- | --- | --- | --- |
-| 0.0.27 | **Fails** | [`e323784`](https://github.com/dallas-ng/bsoup/commit/e323784547791b402be4202a3bd9edc5541d2a0f) | [2026-12-30](https://github.com/dallas-ng/bsoup/actions/runs/52546795430) |
-| 0.0.26 | **Fails** | [`e323784`](https://github.com/dallas-ng/bsoup/commit/e323784547791b402be4202a3bd9edc5541d2a0f) | [2026-12-29](https://github.com/dallas-ng/bsoup/actions/runs/52546795430) |
+| 0.0.27 | Works | [`390bacd`](https://github.com/dallas-ng/bsoup/commit/390bacd6e79188fa6d70461ab4adcceb12dbac17) | 2026-12-30, by hand |
+| 0.0.26 | Works | [`03ba88d`](https://github.com/dallas-ng/bsoup/commit/03ba88d101ba6bcc5a0ae2f6bcaa184e6c6460db) | 2026-12-30, by hand |
 | 0.0.25 | Works | [`ba6dba3`](https://github.com/dallas-ng/bsoup/commit/ba6dba36e213785d811fafbd6a269af4898e89cd) | [2026-12-27](https://github.com/dallas-ng/bsoup/actions/runs/52113525025) |
 | 0.0.24 | Works | [`ba6dba3`](https://github.com/dallas-ng/bsoup/commit/ba6dba36e213785d811fafbd6a269af4898e89cd) | [2026-12-27](https://github.com/dallas-ng/bsoup/actions/runs/52113525025) |
 | 0.0.23 | Works | [`e5698db`](https://github.com/dallas-ng/bsoup/commit/e5698dbd8393c18fc0d3d158bd35ee75a5fb3843) | [2026-12-25](https://github.com/dallas-ng/bsoup/actions/runs/51794027733) |
