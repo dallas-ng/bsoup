@@ -1,4 +1,4 @@
-# Tutorial: build a scraper
+# Build a scraper
 
 Read every book of a small shop, page by page, from looking at the markup to a tested program. It takes
 one file, and a second for its tests.
