@@ -1,5 +1,5 @@
 # Runs every check, side by side. To add one, add a row to the matrix.
-name: ci
+name: "ci: every check"
 # A merge doesn't run it again: the pull request did, and a release does.
 on:
   pull_request:

@@ -1,5 +1,5 @@
 # Publishes the next version. CONTRIBUTING.md says which kind to choose.
-name: release
+name: "release: the next version"
 on:
   workflow_dispatch:
     inputs:
