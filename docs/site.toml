@@ -11,7 +11,7 @@
 
 [[group]]
 title = "Start"
-pages = ["README", "getting-started", "tutorial", "from-python"]
+pages = ["README", "getting-started", "testing", "benchmarks", "from-python"]
 
 [[group]]
 title = "Guide"
@@ -29,7 +29,7 @@ pages = [
 
 [[group]]
 title = "Recipes"
-pages = ["recipes", "fetching", "test-your-scraper"]
+pages = ["tutorial", "recipes", "fetching", "test-your-scraper"]
 
 [[group]]
 title = "Agents"
@@ -54,8 +54,6 @@ pages = [
 title = "Project"
 pages = [
     "blood-versions",
-    "testing",
-    "benchmarks",
     { page = "changelog", file = "CHANGELOG.md" },
     { page = "security", file = "SECURITY.md" },
 ]
