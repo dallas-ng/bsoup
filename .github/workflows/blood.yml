@@ -14,6 +14,7 @@ concurrency: blood
 jobs:
   # Adds new versions to the page as pending. If a run stops halfway they stay so, and the next one takes them.
   look:
+    name: "find: new versions"
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -42,7 +43,7 @@ jobs:
           git push origin HEAD:refs/heads/main
   check:
     # The next job finds the results by this name.
-    name: Blood ${{ matrix.version }}
+    name: "test: Blood ${{ matrix.version }}"
     needs: look
     if: needs.look.outputs.versions != '[]'
     strategy:
@@ -53,6 +54,7 @@ jobs:
     with:
       blood: ${{ matrix.version }}
   tell:
+    name: "record: results and issues"
     needs: [look, check]
     if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.check.result) }}
     runs-on: ubuntu-24.04
@@ -74,16 +76,16 @@ jobs:
           VERSIONS: ${{ needs.look.outputs.versions }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # The "passed" job of ci.yml, for each version.
+          # The "passed: every check" job of ci.yml, for each version.
           gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
-            --jq '.jobs[] | select(.name | endswith(" / passed")) | "\(.name) \(.conclusion)"' > "$RUNNER_TEMP/results"
+            --jq '.jobs[] | select(.name | endswith(" / passed: every check")) | "\(.name) \(.conclusion)"' > "$RUNNER_TEMP/results"
           cat "$RUNNER_TEMP/results"
           works=() fails=()
           for version in $(jq -r '.[]' <<< "$VERSIONS"); do
-            if grep -qxF "Blood $version / passed success" "$RUNNER_TEMP/results"; then
+            if grep -qxF "test: Blood $version / passed: every check success" "$RUNNER_TEMP/results"; then
               works+=("$version")
               python3 tools/blood_versions.py --record "$version" works "$GITHUB_SHA" "$RUN"
-            elif grep -qxF "Blood $version / passed failure" "$RUNNER_TEMP/results"; then
+            elif grep -qxF "test: Blood $version / passed: every check failure" "$RUNNER_TEMP/results"; then
               fails+=("$version")
               python3 tools/blood_versions.py --record "$version" fails "$GITHUB_SHA" "$RUN"
             else

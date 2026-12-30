@@ -17,11 +17,13 @@ permissions:
 concurrency: release
 jobs:
   check:
+    name: "check: everything"
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
     with:
       bump: ${{ inputs.bump }}
   publish:
+    name: "publish: the next version"
     needs: check
     if: ${{ !inputs.only_check }}
     runs-on: ubuntu-24.04
