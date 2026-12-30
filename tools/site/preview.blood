@@ -143,12 +143,14 @@ priv fn take_over(port: u16) -> () needs { std.sys.Env, std.sys.ProcSys } fails 
 }
 
 /// Compiles this program as it is now into `NEXT`.
-priv fn renew() -> () needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { site.Stop, std.sys.IoError } {
+priv fn renew() -> () needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { site.Stop, std.sys.IoError } {
     site.say("tools/site/ has changed: compiling the preview again")?
     while true {
         let before = ""
         look("tools/site", mut before)?
         let cmd = std.sys.command("blood")
+        let env = ["$name=$value" for (name, value) in std.sys.Env.vars() if name != "BLOOD_TOOLCHAIN_ACTIVE"]
+        cmd.env = .Some(env)
         // Under another name first, since the program in `NEXT` may be this one.
         for a in ["build", "site.preview.main", "-o", "$NEXT.new", "--no-color"] { std.sys.arg(mut cmd, a) }
         let done = std.sys.Process.run_status(cmd)?
@@ -164,7 +166,7 @@ priv fn renew() -> () needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails
 /// Builds the site again if a source changed.
 priv fn refresh(mut built: Built) -> () needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
     let now = ""
-    for folder in ["docs", "site", "pkg/bsoup"] { look(folder, mut now)? }
+    for folder in ["docs", "site", "pkg/bsoup", "changelog"] { look(folder, mut now)? }
     for file in ["CHANGELOG.md", "SECURITY.md"] { note(file, mut now)? }
     let builder = ""
     look("tools/site", mut builder)?
