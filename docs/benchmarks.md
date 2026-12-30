@@ -420,7 +420,7 @@ have the fastest, average and slowest of all the attempts.
 
 ## Run it
 
-You need Blood 0.0.25 and Python. Node, Go, Rust and Java are optional: a library is left out when its
+You need Blood 0.0.27 and Python. Node, Go, Rust and Java are optional: a library is left out when its
 language isn't there.
 
 ```sh

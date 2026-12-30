@@ -31,7 +31,7 @@ each kind of change. They are the same for people and for agents.
 
 ## Set up
 
-You need Blood 0.0.25, and [uv](https://docs.astral.sh/uv/) for the scripts that compare with Python. uv
+You need Blood 0.0.27, and [uv](https://docs.astral.sh/uv/) for the scripts that compare with Python. uv
 installs the Python and the packages that each script names at its top.
 
 ```sh

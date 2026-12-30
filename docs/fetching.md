@@ -49,11 +49,11 @@ the bsoup line that `blood pkg add` wrote, then run `blood pkg lock`:
 ```blood title="package.blood"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] },
+        Dep { name: "tls", source: .Blood, caps: [.Fs] },
     ]
     grants: [
-        Grant { via: ["http", "schedule"], caps: [.Clock] },
-        Grant { via: ["http", "tls"], caps: [.Fs] },
-        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] },
+        Grant { source: .Blood, via: ["http", "schedule"], caps: [.Clock] },
+        Grant { source: .Blood, via: ["http", "tls.io"], caps: [.Fs, .Net] },
     ]
 ```
 
@@ -77,7 +77,7 @@ fn read_page(url: str) -> Page needs { http.Client } fails { http.ClientError, b
 }
 
 pub fn main() fails { std.sys.IoError, http.ClientError, bsoup.ParseError, bsoup.SelectorError, bsoup.UnsupportedEncoding } {
-    provide { http.Client.Host } {
+    provide { http.Client.Host, tls.Unaudited } {
         let page = read_page("https://example.com/")?
         std.sys.Stdio.write_out("${page.title}\n")?
         for link in page.links { std.sys.Stdio.write_out("  $link\n")? }

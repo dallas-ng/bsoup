@@ -86,7 +86,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails {
     let args = std.os.args()
     let url = if args.len() > 0 { args[0] } else { PAGE }
     let selector = if args.len() > 1 { args[1] } else { TABLE }
-    provide { http.Client.Host } {
+    provide { http.Client.Host, tls.Unaudited } {
         let s = download(url)?
         let table = read_table(mut s, selector)?
         if table.rows.is_empty() {

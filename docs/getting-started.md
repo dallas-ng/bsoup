@@ -4,7 +4,7 @@ A first program, from an empty folder to a changed page.
 
 ## Make a project
 
-You need Blood 0.0.25. In a terminal, or by asking your [coding agent](agents.md):
+You need Blood 0.0.27. In a terminal, or by asking your [coding agent](agents.md):
 
 ```sh title="Terminal"
 blood new app && cd app
