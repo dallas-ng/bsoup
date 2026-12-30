@@ -96,8 +96,11 @@ priv fn link(linker: Option<str>) -> std.sys.Output needs { std.sys.Env, std.sys
         std.sys.arg(mut cmd, a)
     }
     if linker is .Some(path) {
-        let env = ["$name=$value" for (name, value) in std.sys.Env.vars() if name != "BLOOD_WASM_LD"]
+        let env = ["$name=$value" for (name, value) in std.sys.Env.vars() if name != "BLOOD_WASM_LD" && name != "BLOOD_TOOLCHAIN_ACTIVE"]
         env.push("BLOOD_WASM_LD=$path")
+        cmd.env = .Some(env)
+    } else {
+        let env = ["$name=$value" for (name, value) in std.sys.Env.vars() if name != "BLOOD_TOOLCHAIN_ACTIVE"]
         cmd.env = .Some(env)
     }
     std.sys.Process.run_status(cmd)?
