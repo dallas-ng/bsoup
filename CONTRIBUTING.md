@@ -26,7 +26,7 @@ each kind of change. They are the same for people and for agents.
 | `release.py` | Gives the package its next version. The `release: the next version` workflow runs it |
 | `build.py` | Compiles the Blood half of `conformance.py`, `upstream.py` and the benchmarks |
 | `well_formed.py` | Says for the first two whether XML is well-formed, by asking lxml |
-| `blood_versions.py` | Writes [which versions of Blood work](docs/blood-versions.md). The `blood: each new version` workflow runs it |
+| `blood_versions.py` | Writes [which versions of Blood work](docs/blood-versions.md). The `test: each new version of Blood` workflow runs it |
 | `gen_tables.py` | Writes `pkg/bsoup/src/**/*_data.blood` from Python's own tables |
 
 ## Set up
@@ -87,11 +87,11 @@ Write links in full, since the text is also shown on GitHub's releases page. Lea
 
 ## A new version of Blood
 
-Every day the `blood: each new version` workflow looks for new releases of Blood. It lists each one in
+Every day the `test: each new version of Blood` workflow looks for new releases of Blood. It lists each one in
 [Blood versions](docs/blood-versions.md) as pending, runs all the checks on it, writes the result there and
 opens an issue with it. If a run stops halfway, the version stays pending until the next one.
 
-To start it yourself, open Actions on GitHub, choose `blood: each new version` and "Run workflow". Name a version to test it
+To start it yourself, open Actions on GitHub, choose `test: each new version of Blood` and "Run workflow". Name a version to test it
 again, such as one that failed before a fix, or leave it empty for those that are pending. Like
 [a release](#release), it pushes to `main` with the deploy key.
 
@@ -134,8 +134,8 @@ GitHub, choose `release: the next version` and "Run workflow", and say what kind
 
 The workflow writes the new version in every file that names it and runs all the checks on the result.
 Then it pushes that commit with its tag, and publishes the release. If a check fails, nothing is
-published. "Only check" stops before publishing. The push also starts the `site: the landing page and the
-documentation` workflow, so that the landing page gives the new version too.
+published. "Only check" stops before publishing. The push also starts the `publish: the site` workflow, so that the landing
+page gives the new version too.
 
 `main` only takes pull requests, so the workflow pushes with a deploy key, which the ruleset lets through.
 The private half is the secret `RELEASE_KEY` in the `release` environment. The ruleset lets every deploy

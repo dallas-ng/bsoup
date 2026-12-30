@@ -1,5 +1,5 @@
 # Tests bsoup on each new version of Blood. Writes the result in docs/blood-versions.md, and in an issue.
-name: "blood: each new version"
+name: "test: each new version of Blood"
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -43,7 +43,7 @@ jobs:
           git push origin HEAD:refs/heads/main
   check:
     # The next job finds the results by this name.
-    name: "test: Blood ${{ matrix.version }}"
+    name: "against: Blood ${{ matrix.version }}"
     needs: look
     if: needs.look.outputs.versions != '[]'
     strategy:
@@ -82,10 +82,10 @@ jobs:
           cat "$RUNNER_TEMP/results"
           works=() fails=()
           for version in $(jq -r '.[]' <<< "$VERSIONS"); do
-            if grep -qxF "test: Blood $version / passed: every check success" "$RUNNER_TEMP/results"; then
+            if grep -qxF "against: Blood $version / passed: every check success" "$RUNNER_TEMP/results"; then
               works+=("$version")
               python3 tools/blood_versions.py --record "$version" works "$GITHUB_SHA" "$RUN"
-            elif grep -qxF "test: Blood $version / passed: every check failure" "$RUNNER_TEMP/results"; then
+            elif grep -qxF "against: Blood $version / passed: every check failure" "$RUNNER_TEMP/results"; then
               fails+=("$version")
               python3 tools/blood_versions.py --record "$version" fails "$GITHUB_SHA" "$RUN"
             else

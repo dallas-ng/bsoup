@@ -1,5 +1,5 @@
 # Publishes the site: the landing page and the documentation. Turn on GitHub Pages first, with "GitHub Actions" as its source.
-name: "site: the landing page and the documentation"
+name: "publish: the site"
 on:
   workflow_dispatch:
   push:
@@ -23,7 +23,7 @@ permissions:
 concurrency: pages
 jobs:
   publish:
-    name: "publish: to Pages"
+    name: "deploy: to Pages"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:
