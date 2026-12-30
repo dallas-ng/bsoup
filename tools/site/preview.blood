@@ -166,7 +166,7 @@ priv fn renew() -> () needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.
 /// Builds the site again if a source changed.
 priv fn refresh(mut built: Built) -> () needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
     let now = ""
-    for folder in ["docs", "site", "pkg/bsoup"] { look(folder, mut now)? }
+    for folder in ["docs", "site", "pkg/bsoup", "changelog"] { look(folder, mut now)? }
     for file in ["CHANGELOG.md", "SECURITY.md"] { note(file, mut now)? }
     let builder = ""
     look("tools/site", mut builder)?

@@ -47,7 +47,7 @@ priv fn run(args: Vec<str>) -> () needs { std.sys.Env, std.sys.Fs, std.sys.Proce
 }
 
 /// Everything but live.wasm. Whatever goes wrong is said in a `Stop`.
-pub fn docs() -> () needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
+pub fn docs() -> () needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { Stop } {
     let problem = try {
         write_docs()?
         return
@@ -64,7 +64,7 @@ pub fn docs() -> () needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
 }
 
 priv fn write_docs() -> ()
-    needs { std.sys.Fs, std.sys.Stdio }
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
     fails { Stop, std.sys.IoError, std.Malformed, toml.Error, regex.Refused, bsoup.ParseError, bsoup.EditError }
 {
     for needed in ["workspace.blood", "docs/site.toml", "site/www/index.html"] {

@@ -58,6 +58,12 @@ article a:hover { text-decoration-thickness: 2px }
 article :not(pre) > code { padding: .1em .34em; border-radius: 4px; background: var(--raised); font-size: .85em; color: var(--ink); overflow-wrap: anywhere }
 /* A term with an explanation. */
 dfn { font-style: normal; text-decoration: underline 2px dotted var(--edge); text-underline-offset: 4px; cursor: help } dfn:is(:hover, :focus-visible) { color: var(--ink); text-decoration-color: var(--ink) }
+/* A changelog version's date, tag and commit. */
+.changelog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; color: var(--soft) }
+.changelog-meta a { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); text-decoration: none }
+.changelog-meta a::before { content: ""; width: 14px; height: 14px; flex: none; background: currentColor; mask: var(--icon) center / contain no-repeat }
+.release-tag { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 2h5l7 7-5 5-7-7V2z'/%3E%3Ccircle cx='5' cy='5' r='1' fill='%23000' stroke='none'/%3E%3C/svg%3E") }
+.release-commit { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23000' d='M8 .2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.48c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 .2z'/%3E%3C/svg%3E") }
 #Meaning { position: fixed; z-index: 2; width: max-content; max-width: min(300px, 100vw - 24px); padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); box-shadow: 0 4px 16px #0008; color: var(--ink); font-size: 14px; line-height: 1.45; transition: opacity .18s var(--out), scale .22s var(--out) }
 /* Grows out of its word, and leaves faster than it came. */
 #Meaning[hidden] { opacity: 0; pointer-events: none; transition: opacity .1s, display .1s allow-discrete }
@@ -194,7 +200,7 @@ mark { background: none; color: var(--ink); text-decoration: underline; text-dec
   .bar > .agents:hover { color: var(--ink) } footer a:hover { text-decoration: underline; text-decoration-color: var(--mark) }
   .open-contents:hover { background: var(--line) }
   article details:not(.toc-inline) > summary:hover { background: #1d2025 } article details:not(.toc-inline) > summary:hover::before { background: var(--ink) }
-  .side a:hover, :is(#Menu, #Contents) li a:hover, .toc-inline a:hover { color: var(--ink) }
+  .side a:hover, :is(#Menu, #Contents) li a:hover, .toc-inline a:hover, .changelog-meta a:hover { color: var(--ink) }
   .page-tools > :hover, .code-tools button:hover { background: var(--raised); color: var(--ink) } .code-tools button:hover { background: var(--line) } .tabs button:hover { color: var(--ink) }
   :is(.page-tools > *, .code-tools button, .open-contents):hover::after { opacity: 1; visibility: visible; transition: opacity .12s .15s, visibility 0s .15s }
   .pager a:hover { border-color: var(--mark); background: #1d2025 } .pager .next:hover em::after { transform: translateX(4px) } .pager .previous:hover em::before { transform: translateX(-4px) }

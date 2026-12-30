@@ -94,6 +94,8 @@ priv fn find(mut l: Links, dest: str, source: str) -> Found
     let found = Found.Away
     if place == "${SITE}docs" || std.text.starts_with(place, "${SITE}docs/") {
         let path = place[SITE.len()..place.len()].clone()
+        // A trailing slash redirects to the page without it.
+        while path.len() > 1 && std.text.ends_with(path, "/") { path = path[0..path.len() - 1].clone() }
         let .Some(at) = page_at(l, path, false) else {
             fault(mut l, source, dest, "no such page")
             return .Away

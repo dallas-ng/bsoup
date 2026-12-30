@@ -96,6 +96,8 @@ test "links are resolved for the HTML and for the Markdown, and code is left alo
         let links = Links.new(two_pages())
         assert links.for_html("b.md#part", "docs/a.md")? == "b#part"
         assert links.for_html("a.md#top", "docs/a.md")? == "#top"
+        assert links.for_html("https://bsoup.dallasng.me/docs/a/", "docs/a.md")? == "a"
+        assert links.for_html("https://bsoup.dallasng.me/docs/b/", "docs/a.md")? == "b"
         assert links.for_html("../src/x.blood", "docs/a.md")? == "https://github.com/dallas-ng/bsoup/blob/main/src/x.blood"
         assert links.for_html("../src", "docs/a.md")? == "https://github.com/dallas-ng/bsoup/tree/main/src"
         assert links.for_html("images/i.svg", "docs/a.md")? == "images/i.svg"
@@ -127,23 +129,25 @@ test "a summary for a search engine ends with a sentence or a word" {
 }
 
 test "a build lists every problem at once, and writes no page" {
-    provide { std.sys.MemFs } {
-        for folder in ["docs", "site/docs", "site/www"] { std.sys.Fs.make_dir_all(folder)? }
-        write("docs/site.toml", "[[group]]\ntitle = \"Start\"\npages = [\"README\", \"gone\"]\n")?
-        write("docs/README.md", "# A\n\n[dead](nothing.md) [anchor](#nowhere) [same](#a)\n")?
-        write("docs/extra.md", "# Extra\n")?
-        write("site/docs/page.html", "{{article}}")?
-        write("site/www/index.html", "<a href=\"docs\">ok</a> <a href=\"docs/none/\">no</a>")?
-        write("site/www/terms.html", "<a href=\"docs#nowhere\">no</a>")?
-        let said = try {
-            let _ = build("out")?
-            ""
-        } catch {
-            Stop { message } => message
-            _ => ?
+    provide { std.sys.Host } {
+        provide { std.sys.MemFs } {
+            for folder in ["docs", "site/docs", "site/www"] { std.sys.Fs.make_dir_all(folder)? }
+            write("docs/site.toml", "[[group]]\ntitle = \"Start\"\npages = [\"README\", \"gone\"]\n")?
+            write("docs/README.md", "# A\n\n[dead](nothing.md) [anchor](#nowhere) [same](#a)\n")?
+            write("docs/extra.md", "# Extra\n")?
+            write("site/docs/page.html", "{{article}}")?
+            write("site/www/index.html", "<a href=\"docs\">ok</a> <a href=\"docs/none/\">no</a>")?
+            write("site/www/terms.html", "<a href=\"docs#nowhere\">no</a>")?
+            let said = try {
+                let _ = build("out")?
+                ""
+            } catch {
+                Stop { message } => message
+                _ => ?
+            }
+            assert said == "The documentation can't be built:\n  gone: docs/gone.md is missing\n  docs/extra.md is not named in docs/site.toml\n  docs/README.md: nothing.md: no such file\n  docs/README.md: #nowhere: no heading has that anchor\n  site/www/index.html: https://bsoup.dallasng.me/docs/none/: no such page\n  site/www/terms.html: https://bsoup.dallasng.me/docs#nowhere: no heading has that anchor"
+            assert !std.sys.Fs.exists("out/docs.html")?
         }
-        assert said == "The documentation can't be built:\n  gone: docs/gone.md is missing\n  docs/extra.md is not named in docs/site.toml\n  docs/README.md: nothing.md: no such file\n  docs/README.md: #nowhere: no heading has that anchor\n  site/www/index.html: https://bsoup.dallasng.me/docs/none/: no such page\n  site/www/terms.html: https://bsoup.dallasng.me/docs#nowhere: no heading has that anchor"
-        assert !std.sys.Fs.exists("out/docs.html")?
     }
 }
 
@@ -182,36 +186,56 @@ test "a preview answers with the files of its folder and no others" {
 }
 
 test "a build writes flat html pages, markdown twins and trailing-slash redirect" {
+    provide { std.sys.Host } {
+        provide { std.sys.MemFs } {
+            for folder in ["docs/images", "site/docs", "site/www"] { std.sys.Fs.make_dir_all(folder)? }
+            write("README.md", "# bsoup\n\nSee [Guide](docs/guide.md).\n")?
+            write("docs/site.toml", "[[group]]\ntitle = \"Start\"\npages = [\"README\", \"guide\"]\n")?
+            write("docs/README.md", "# Intro\n\nRead the [guide](guide.md).\n")?
+            write("docs/guide.md", "# Guide\n\nAll about bsoup.\n")?
+            write("site/docs/page.html", "{{head}}{{article}}")?
+            write("site/docs/docs.css", "")?
+            write("site/docs/docs.js", "")?
+            write("site/docs/redirect.js", "// redirect")?
+            write("site/www/index.html", "<a href=\"docs/guide\">Guide</a>")?
+            write("site/www/privacy.html", "<main><h1>Privacy</h1><p>Read <a href=\"docs/guide\">the guide</a>.</p></main>")?
+            write("site/www/llms.txt", "# bsoup\n")?
+            let built = build("out")?
+            assert built.pages == 2
+            assert std.sys.Fs.read_text("out/docs.html")?.contains("href=\"docs/guide\"")
+            assert std.sys.Fs.read_text("out/docs/index.html")?.contains("url=../docs")
+            assert std.sys.Fs.exists("out/docs/index.md")?
+            assert std.sys.Fs.exists("out/docs.md")?
+            assert std.sys.Fs.exists("out/docs/guide.html")?
+            assert !std.sys.Fs.exists("out/docs/guide/index.html")?
+            assert std.sys.Fs.exists("out/docs/guide.md")?
+            assert std.sys.Fs.exists("out/index.md")?
+            assert std.sys.Fs.exists("out/privacy.md")?
+            assert std.sys.Fs.exists("out/docs/redirect.js")?
+            assert std.sys.Fs.read_text("out/index.md")?.contains("https://bsoup.dallasng.me/docs/guide.md")
+            assert std.sys.Fs.read_text("out/privacy.md")? == "# Privacy\n\nRead [the guide](https://bsoup.dallasng.me/docs/guide.md).\n"
+            assert std.sys.Fs.read_text("out/404.html")?.contains("/docs/redirect.js")
+            assert std.sys.Fs.read_text("out/sitemap.xml")?.contains("<loc>https://bsoup.dallasng.me/docs/guide</loc>")
+            assert std.sys.Fs.read_text("out/sitemap.xml")?.contains("<loc>https://bsoup.dallasng.me/privacy</loc>")
+        }
+    }
+}
+
+test "the changelog page lists each changelog file, newest first" {
     provide { std.sys.MemFs } {
-        for folder in ["docs/images", "site/docs", "site/www"] { std.sys.Fs.make_dir_all(folder)? }
-        write("README.md", "# bsoup\n\nSee [Guide](docs/guide.md).\n")?
-        write("docs/site.toml", "[[group]]\ntitle = \"Start\"\npages = [\"README\", \"guide\"]\n")?
-        write("docs/README.md", "# Intro\n\nRead the [guide](guide.md).\n")?
-        write("docs/guide.md", "# Guide\n\nAll about bsoup.\n")?
-        write("site/docs/page.html", "{{head}}{{article}}")?
-        write("site/docs/docs.css", "")?
-        write("site/docs/docs.js", "")?
-        write("site/docs/redirect.js", "// redirect")?
-        write("site/www/index.html", "<a href=\"docs/guide\">Guide</a>")?
-        write("site/www/privacy.html", "<main><h1>Privacy</h1><p>Read <a href=\"docs/guide\">the guide</a>.</p></main>")?
-        write("site/www/llms.txt", "# bsoup\n")?
-        let built = build("out")?
-        assert built.pages == 2
-        assert std.sys.Fs.read_text("out/docs.html")?.contains("href=\"docs/guide\"")
-        assert std.sys.Fs.read_text("out/docs/index.html")?.contains("url=../docs")
-        assert std.sys.Fs.exists("out/docs/index.md")?
-        assert std.sys.Fs.exists("out/docs.md")?
-        assert std.sys.Fs.exists("out/docs/guide.html")?
-        assert !std.sys.Fs.exists("out/docs/guide/index.html")?
-        assert std.sys.Fs.exists("out/docs/guide.md")?
-        assert std.sys.Fs.exists("out/index.md")?
-        assert std.sys.Fs.exists("out/privacy.md")?
-        assert std.sys.Fs.exists("out/docs/redirect.js")?
-        assert std.sys.Fs.read_text("out/index.md")?.contains("https://bsoup.dallasng.me/docs/guide.md")
-        assert std.sys.Fs.read_text("out/privacy.md")? == "# Privacy\n\nRead [the guide](https://bsoup.dallasng.me/docs/guide.md).\n"
-        assert std.sys.Fs.read_text("out/404.html")?.contains("/docs/redirect.js")
-        assert std.sys.Fs.read_text("out/sitemap.xml")?.contains("<loc>https://bsoup.dallasng.me/docs/guide</loc>")
-        assert std.sys.Fs.read_text("out/sitemap.xml")?.contains("<loc>https://bsoup.dallasng.me/privacy</loc>")
+        std.sys.Fs.make_dir_all("changelog")?
+        write("changelog/0.2.0.md", "# 0.2.0 (2026-12-24)\n\n## Fixed\n\n- Two.\n")?
+        write("changelog/0.10.0.md", "# 0.10.0 (2027-01-02)\n\n## Added\n\n- Ten.\n\n```sh\n## Not a heading\n```\n")?
+        write("changelog/unreleased.md", "# Unreleased\n\n## Changed\n\n- Next.\n")?
+        let commits: std.Map<str, str> = std.Map.new()
+        commits.insert("0.10.0", "abcdef1234567890abcdef1234567890abcdef12")
+        commits.insert("0.2.0", "1234567890abcdef1234567890abcdef12345678")
+        let intro = "# Changelog\n\nWhat changed in each version of bsoup. The same notes are on [GitHub's releases page](https://github.com/dallas-ng/bsoup/releases).\n\n"
+        let ten = "## 0.10.0\n\n<p class=\"changelog-meta\">02 Jan 2027 | <a class=\"release-tag\" href=\"https://github.com/dallas-ng/bsoup/releases/tag/v0.10.0\">v0.10.0</a> | <a class=\"release-commit\" href=\"https://github.com/dallas-ng/bsoup/tree/abcdef1234567890abcdef1234567890abcdef12\">abcdef1</a></p>\n\n### Added\n\n- Ten.\n\n```sh\n## Not a heading\n```"
+        let two = "## 0.2.0\n\n<p class=\"changelog-meta\">24 Dec 2026 | <a class=\"release-tag\" href=\"https://github.com/dallas-ng/bsoup/releases/tag/v0.2.0\">v0.2.0</a> | <a class=\"release-commit\" href=\"https://github.com/dallas-ng/bsoup/tree/1234567890abcdef1234567890abcdef12345678\">1234567</a></p>\n\n### Fixed\n\n- Two."
+        assert changelog(commits)? == "${intro}## Unreleased\n\n### Changed\n\n- Next.\n\n$ten\n\n$two\n"
+        write("changelog/unreleased.md", "# Unreleased\n")?
+        assert changelog(commits)? == "${intro}$ten\n\n$two\n"
     }
 }
 

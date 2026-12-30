@@ -105,9 +105,171 @@ priv fn page(entry: Listed, group: str, text: str, move edit: Vec<str>) -> Page 
     }
 }
 
+/// A version's parts as numbers, so that 0.10.0 comes after 0.9.0.
+priv fn version_key(name: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let n = 0u64
+    let have = false
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if b >= '0' && b <= '9' {
+            if n < 1_000_000 { n = n * 10 + (b - '0').to_u64() }
+            have = true
+        } else if have {
+            out.push(n)
+            n = 0
+            have = false
+        }
+    }
+    if have { out.push(n) }
+    out
+}
+
+priv fn newest_first(a: str, b: str) -> Ordering {
+    let x = version_key(a)
+    let y = version_key(b)
+    for i in 0..std.num.min(x.len(), y.len()) {
+        if x[i] != y[i] { return if x[i] > y[i] { .Less } else { .Greater } }
+    }
+    if x.len() == y.len() { .Equal } else if x.len() > y.len() { .Less } else { .Greater }
+}
+
+/// Something in a changelog file below its headings, so that an empty Unreleased is left out.
+priv fn has_notes(text: str) -> bool {
+    for line in std.text.split(text, "\n") {
+        let trimmed = std.text.trim(line)
+        if !trimmed.is_empty() && !std.text.starts_with(trimmed, "#") { return true }
+    }
+    false
+}
+
+/// Headings one level down, so that a version is an h2 of the changelog page. Code is left alone.
+priv fn demote_headings(text: str) -> str {
+    let out = ""
+    let fenced = false
+    for line in std.text.split(text, "\n") {
+        let trimmed = std.text.trim(line)
+        if std.text.starts_with(trimmed, "```") || std.text.starts_with(trimmed, "~~~") {
+            fenced = !fenced
+        } else if !fenced && std.text.starts_with(line, "#") && !std.text.starts_with(line, "######") {
+            out.push("#")
+        }
+        out.push(line)
+        out.push("\n")
+    }
+    std.text.trim_end(out)
+}
+
+/// A number written in digits, such as the day of a date.
+priv fn part_number(text: str) -> u64 {
+    let n = 0u64
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= '0' && b <= '9' { n = n * 10 + (b - '0').to_u64() }
+    }
+    n
+}
+
+/// A heading's version and its ISO date as DD MMM YYYY, such as `0.3.2` and `30 Dec 2026`.
+priv fn version_and_date(title: str) -> (str, str) {
+    let parts = std.text.split(title, " (")
+    if parts.len() != 2 || !std.text.ends_with(parts[1], ")") { return (title.clone(), "") }
+    let date = parts[1][0..parts[1].len() - 1].clone()
+    let nums = std.text.split(date, "-")
+    if nums.len() != 3 { return (parts[0].clone(), "") }
+    let day = part_number(nums[2].clone())
+    let month = part_number(nums[1].clone())
+    let names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    if month < 1 || month > 12 || day < 1 || day > 31 { return (parts[0].clone(), "") }
+    let dd = if day < 10 { "0$day" } else { "$day" }
+    (parts[0].clone(), "$dd ${names[month - 1]} ${nums[0]}")
+}
+
+/// The commit of each version's tag, from the repository's tags.
+priv fn tag_commits() -> std.Map<str, str> needs { std.sys.Process } {
+    let commits: std.Map<str, str> = std.Map.new()
+    let cmd = std.sys.command("git")
+    for a in ["for-each-ref", "--format=%(refname:short) %(*objectname) %(objectname)", "refs/tags"] {
+        std.sys.arg(mut cmd, a)
+    }
+    let done = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return commits }
+    if !(done.status is .Code(0)) { return commits }
+    for line in std.text.split(std.text.trim_end(done.stdout), "\n") {
+        let parts = std.text.split_whitespace(std.text.trim(line))
+        if parts.len() < 2 { continue }
+        let tag = parts[0].clone()
+        let name = if std.text.starts_with(tag, "v") { tag[1..tag.len()].clone() } else { tag.clone() }
+        let hash = if parts.len() >= 3 && !parts[1].is_empty() { parts[1].clone() } else { parts[parts.len() - 1].clone() }
+        commits.insert(name, hash)
+    }
+    commits
+}
+
+/// One changelog file as a section of the page, or `None` when it has no notes.
+priv fn changelog_section(text: str, unreleased: bool, commits: std.Map<str, str>) -> Option<str> {
+    let lines = std.text.split(std.text.trim(text), "\n")
+    if lines.is_empty() { return .None }
+    let first = std.text.trim(lines[0].clone())
+    let found = if std.text.starts_with(first, "# ") { first[2..first.len()].clone() } else { first.clone() }
+    let (version, date) = version_and_date(found)
+    let body = ""
+    for i in 1..lines.len() {
+        if i > 1 { body.push("\n") }
+        body.push(lines[i].clone())
+    }
+    let body = std.text.trim(body)
+    if unreleased && !has_notes(body) { return .None }
+    let heading = if unreleased { "## Unreleased" } else { "## $version" }
+    let meta = ""
+    if !unreleased {
+        let row = ""
+        if !date.is_empty() {
+            row.push("$date")
+            row.push(" | ")
+        }
+        let tag = "v$version"
+        row.push("<a class=\"release-tag\" href=\"$REPO/releases/tag/$tag\">$tag</a>")
+        let hash = commits.get(version.clone()) ?? ""
+        if !hash.is_empty() {
+            let short = if hash.len() > 7 { hash[0..7].clone() } else { hash.clone() }
+            row.push(" | <a class=\"release-commit\" href=\"$REPO/tree/$hash\">$short</a>")
+        }
+        meta.push("<p class=\"changelog-meta\">$row</p>")
+    }
+    let nested = demote_headings(body)
+    let out = heading.clone()
+    if !meta.is_empty() { out.push("\n\n"); out.push(meta) }
+    if !nested.is_empty() { out.push("\n\n"); out.push(nested) }
+    .Some(out)
+}
+
+/// The changelog page, made from changelog/*.md: Unreleased if it has notes, then each version,
+/// newest first. `commits` maps each version to the commit its tag points at.
+pub fn changelog(commits: std.Map<str, str>) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let parts: Vec<str> = []
+    if std.sys.Fs.exists("changelog/unreleased.md")? {
+        if changelog_section(std.sys.Fs.read_text("changelog/unreleased.md")?, true, commits) is .Some(s) {
+            parts.push(s)
+        }
+    }
+    let files: Vec<str> = []
+    for e in std.sys.Fs.list("changelog")? {
+        if std.text.ends_with(e.name, ".md") && e.name != "unreleased.md" { files.push(e.name.clone()) }
+    }
+    files.sort_by { a, b => newest_first(a, b) }
+    for f in files {
+        if changelog_section(std.sys.Fs.read_text("changelog/$f")?, false, commits) is .Some(s) {
+            parts.push(s)
+        }
+    }
+    let intro = "# Changelog\n\nWhat changed in each version of bsoup. The same notes are on [GitHub's releases page](https://github.com/dallas-ng/bsoup/releases).\n"
+    if parts.is_empty() { return "$intro\n" }
+    "$intro\n${std.text.join(parts, "\n\n")}\n"
+}
+
 /// The pages of docs/site.toml, in their groups, with what is missing.
 priv fn load() -> Loaded
-    needs { std.sys.Fs }
+    needs { std.sys.Fs, std.sys.Process }
     fails { Stop, std.sys.IoError, std.Malformed, toml.Error, regex.Refused, bsoup.ParseError }
 {
     let out = Loaded { groups: [], pages: [], wrong: [], notes: [] }
@@ -135,6 +297,9 @@ priv fn load() -> Loaded
                 if !written.bare.is_empty() { note.push(", no comment on ${std.text.join(written.bare, ", ")}") }
                 out.notes.push(note)
                 out.pages.push(page(entry, title, written.text, move files)?)
+            } else if entry.name == "changelog" && std.sys.Fs.exists("changelog")? {
+                let edit: Vec<str> = [entry.source.clone()]
+                out.pages.push(page(entry, title, changelog(tag_commits())?, move edit)?)
             } else if std.sys.Fs.exists(entry.source)? {
                 let edit: Vec<str> = [entry.source.clone()]
                 out.pages.push(page(entry, title, std.sys.Fs.read_text(entry.source)?, move edit)?)
@@ -183,12 +348,13 @@ priv fn fill(template: str, values: std.Map<str, str>) -> str fails { regex.Refu
     out
 }
 
-/// The list of the page's sections.
+/// The list of the page's sections. The changelog lists its versions only.
 priv fn contents(p: Page) -> str {
     let rows = ""
     let count = 0u64
     for h in p.headings {
-        if h.level != 2 && h.level != 3 { continue }
+        let shown = if p.name == "changelog" { h.level == 2 } else { h.level == 2 || h.level == 3 }
+        if !shown { continue }
         count += 1
         rows.push("<li class=\"l${h.level}\"><a href=\"#${h.id}\">${escape(h.text, true)}</a></li>")
     }
@@ -388,7 +554,7 @@ priv fn hand_written_markdown(html: str, source: str, mut links: Links) -> str
 /// Writes the documentation, llms.txt, the sitemap and the 404 page into `out`. Fails with every
 /// problem at once, and then writes none of them.
 pub fn build(out: str) -> Built
-    needs { std.sys.Fs }
+    needs { std.sys.Fs, std.sys.Process }
     fails { Stop, std.sys.IoError, std.Malformed, toml.Error, regex.Refused, bsoup.ParseError, bsoup.EditError }
 {
     let Loaded { groups, pages, wrong, notes } = load()?

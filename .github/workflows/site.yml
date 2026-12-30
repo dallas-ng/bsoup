@@ -9,6 +9,7 @@ on:
       - site/**
       - pkg/bsoup/**
       - docs/**
+      - changelog/**
       - CHANGELOG.md
       - SECURITY.md
       - tools/site/**
@@ -33,6 +34,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # The changelog links each version to its tag's commit.
+          fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: BLOOD_WASM_LD=$(command -v wasm-ld-18) blood run site.main
       # Blood writes files that only their owner can read. Pages refuses those.
