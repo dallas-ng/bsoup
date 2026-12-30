@@ -1,5 +1,7 @@
 # bsoup
 
+[![BloodPkg](https://bloodpkg.org/badge/dallas-ng/bsoup.svg)](https://bloodpkg.org/pkg/dallas-ng/bsoup/)
+
 Beautiful Soup for [Blood](https://github.com/anomalyco/blood). Give it HTML, however broken, and get
 back a tree you can search, edit and print. It reads XML too, such as RSS and Atom feeds.
 
