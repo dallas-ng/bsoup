@@ -129,7 +129,7 @@ agrees to be bound by the terms and conditions of this License
 Agreement.
 ```
 
-## Blood 0.0.28
+## Blood 0.0.30
 
 The built landing page has parts of Blood's standard library in it, compiled into `live.wasm`.
 
