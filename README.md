@@ -29,7 +29,7 @@ Soup in 4.1 seconds.
 
 ## Install
 
-You need Blood 0.0.28, or [another version that works](docs/blood-versions.md). In a project (`blood new app`
+You need Blood 0.0.30, or [another version that works](docs/blood-versions.md). In a project (`blood new app`
 makes one):
 
 ```sh

@@ -47,7 +47,7 @@ pub struct Answer {
     pub location: str = ""
 }
 
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.ProcSys, std.sys.Stdio } {
+pub fn main() -> u8 needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.ProcSys, std.sys.Stdio } {
     let args = std.os.args()
     let port: u64 = try {
         if args.is_empty() { 8000 } else { std.num.parse_u64(args[0])? }
@@ -66,7 +66,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, 
     }
 }
 
-priv fn serve(port: u16) -> () needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.ProcSys, std.sys.Stdio } fails { site.Stop, std.sys.IoError, std.Malformed } {
+priv fn serve(port: u16) -> () needs { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.ProcSys, std.sys.Stdio } fails { site.Stop, std.sys.IoError, std.Malformed } {
     let listener = try {
         std.os.into_raw(std.sys.Net.listen(std.sys.SocketAddr.v4(std.sys.Ipv4Addr.LOCALHOST, port), std.sys.ListenOptions {})?)
     } catch {
@@ -214,7 +214,7 @@ priv fn look(folder: str, mut found: str) -> () needs { std.sys.Fs } fails { std
 }
 
 /// Takes a connection in. False when the visitor left already.
-priv fn accept(mut poll: std.sys.Poller, listener: i32, mut asked: std.Map<i32, std.bytes.Bytes>) -> bool needs { std.sys.Net, std.sys.Poll } {
+priv fn accept(mut poll: std.sys.Poller, listener: i32, mut asked: std.Map<i32, std.bytes.Bytes>) -> bool needs { std.os.Libc, std.sys.Net, std.sys.Poll } {
     let from = std.os.from_raw(listener)
     let taken = try {
         let client = std.os.into_raw(std.sys.Net.accept(from)?)
@@ -229,7 +229,7 @@ priv fn accept(mut poll: std.sys.Poller, listener: i32, mut asked: std.Map<i32, 
 }
 
 /// Reads what has come. False when nothing more will.
-priv fn receive(client: i32, mut into: std.bytes.Bytes) -> bool needs { std.sys.Net } {
+priv fn receive(client: i32, mut into: std.bytes.Bytes) -> bool needs { std.os.Libc, std.sys.Net } {
     let from = std.os.from_raw(client)
     let more = try { std.sys.Net.recv_upto(from, mut into, 4096)? > 0 } catch { std.sys.IoError { .. } => false }
     let _ = std.os.into_raw(move from)
@@ -242,7 +242,7 @@ priv fn has_ended(request: std.bytes.Bytes) -> bool {
 }
 
 /// False when the visitor left already.
-priv fn send(client: i32, a: Answer) -> bool needs { std.sys.Net } {
+priv fn send(client: i32, a: Answer) -> bool needs { std.os.Libc, std.sys.Net } {
     let to = std.os.from_raw(client)
     let go = if a.location.is_empty() { "" } else { "Location: ${a.location}\r\n" }
     let head = "HTTP/1.1 ${a.status}\r\nContent-Type: ${a.kind}\r\nContent-Length: ${a.body.len()}\r\n${go}Cache-Control: no-store\r\nConnection: close\r\n\r\n"

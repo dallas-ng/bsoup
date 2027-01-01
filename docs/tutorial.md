@@ -7,7 +7,7 @@ The shop is [books.toscrape.com](https://books.toscrape.com/), which was made fo
 
 ## 1. Make a project and save a page
 
-You need Blood 0.0.28. Make a project, add bsoup, and save the first page of the shop, so that you can work
+You need Blood 0.0.30. Make a project, add bsoup, and save the first page of the shop, so that you can work
 without downloading it again:
 
 ```sh
