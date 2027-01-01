@@ -6,6 +6,8 @@ on the one before.
 <!-- versions: written by tools/blood_versions.py -->
 | Blood | Result | bsoup | Tested |
 | --- | --- | --- | --- |
+| 0.0.30 | Pending | | |
+| 0.0.29 | Pending | | |
 | 0.0.28 | Works | [`01ba838`](https://github.com/dallas-ng/bsoup/commit/01ba838758b36411ef72040696a0b44bb9195f57) | [2026-12-30](https://github.com/dallas-ng/bsoup/actions/runs/52767886231) |
 | 0.0.27 | Works | [`390bacd`](https://github.com/dallas-ng/bsoup/commit/390bacd6e79188fa6d70461ab4adcceb12dbac17) | 2026-12-30, by hand |
 | 0.0.26 | Works | [`03ba88d`](https://github.com/dallas-ng/bsoup/commit/03ba88d101ba6bcc5a0ae2f6bcaa184e6c6460db) | 2026-12-30, by hand |
